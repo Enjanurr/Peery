@@ -1,5 +1,6 @@
 package com.peery.app.security;
 
+import com.peery.app.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -18,9 +19,11 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Reads "Authorization: Bearer <jwt>", validates it and populates the SecurityContext.
- * A missing or invalid token leaves the request unauthenticated; the
- * AuthenticationEntryPoint then answers 401 for protected routes.
+ * Reads "Authorization: Bearer <jwt>", validates signature/expiry and confirms the
+ * token's uid, email, and role still match the live user record before populating
+ * the SecurityContext. A missing, invalid, or stale token (e.g., after an email change
+ * or account removal) leaves the request unauthenticated so the AuthenticationEntryPoint
+ * answers 401 for protected routes.
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -28,9 +31,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String PREFIX = "Bearer ";
 
     private final JwtTokenProvider tokenProvider;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtTokenProvider tokenProvider) {
+    public JwtAuthFilter(JwtTokenProvider tokenProvider, UserRepository userRepository) {
         this.tokenProvider = tokenProvider;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -43,14 +48,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 Claims claims = tokenProvider.parse(header.substring(PREFIX.length()));
+                Long userId = tokenProvider.extractUserId(claims);
                 String email = claims.getSubject();
                 String role = claims.get("role", String.class);
 
-                if (email != null && role != null) {
-                    var authentication = new UsernamePasswordAuthenticationToken(
-                            email, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                if (userId != null && email != null && role != null) {
+                    userRepository.findById(userId)
+                            .filter(user -> user.getEmail().equals(email)
+                                    && user.getRole().name().equals(role))
+                            .ifPresent(user -> {
+                                var authentication = new UsernamePasswordAuthenticationToken(
+                                        user.getEmail(),
+                                        null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+                                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                                SecurityContextHolder.getContext().setAuthentication(authentication);
+                            });
                 }
             } catch (JwtException | IllegalArgumentException ex) {
                 log.debug("Rejected JWT: {}", ex.getMessage());

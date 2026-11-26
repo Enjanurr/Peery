@@ -29,10 +29,14 @@ public class JwtTokenProvider {
         this.expirationMinutes = expirationMinutes;
     }
 
-    public String generateToken(String email, RoleEntity role) {
+    public String generateToken(Long userId, String email, RoleEntity role) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId must not be null");
+        }
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(email)
+                .claim("uid", userId)
                 .claim("role", role.name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
@@ -47,6 +51,15 @@ public class JwtTokenProvider {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    /** Extracts the immutable user id claim, handling Integer/Long JSON deserialization safely. */
+    public Long extractUserId(Claims claims) {
+        Object raw = claims.get("uid");
+        if (raw instanceof Number number) {
+            return number.longValue();
+        }
+        return null;
     }
 
     public long getExpirationSeconds() {

@@ -1,5 +1,6 @@
 package com.peery.app.config;
 
+import com.peery.app.repository.UserRepository;
 import com.peery.app.security.JwtAuthFilter;
 import com.peery.app.security.JwtTokenProvider;
 import com.peery.app.security.RestAccessDeniedHandler;
@@ -35,6 +36,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtTokenProvider tokenProvider,
+                                                   UserRepository userRepository,
                                                    RestAuthenticationEntryPoint entryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -51,7 +53,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthFilter(tokenProvider, userRepository), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

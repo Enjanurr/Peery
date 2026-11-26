@@ -81,6 +81,7 @@ public class PasswordService {
         requireEncodable(newPassword);
 
         accountRepository.updatePasswordHash(passwordEncoder.encode(newPassword), user.getId());
+        tokenRepository.invalidateOpenTokens(user.getId(), clock.instant());
         log.info("Password changed for userId={}", user.getId());
     }
 

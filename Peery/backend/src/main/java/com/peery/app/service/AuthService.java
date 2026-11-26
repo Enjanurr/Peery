@@ -26,6 +26,8 @@ import java.util.Locale;
 @Service
 public class AuthService {
 
+    private static final int MAX_PASSWORD_BYTES = 72; // BCrypt hard limit
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -37,6 +39,9 @@ public class AuthService {
                        AuthenticationManager authenticationManager,
                        JwtTokenProvider tokenProvider,
                        @Value("${app.instructor-invite-code}") String instructorInviteCode) {
+        if (instructorInviteCode == null || instructorInviteCode.isBlank()) {
+            throw new IllegalStateException("app.instructor-invite-code must not be blank");
+        }
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
@@ -52,6 +57,11 @@ public class AuthService {
         if (request.role() == RoleEntity.INSTRUCTOR && !isValidInviteCode(request.inviteCode())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "INVALID_INVITE_CODE",
                     "A valid instructor invite code is required");
+        }
+
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_TOO_LONG",
+                    "Password is too long (72 bytes maximum)");
         }
 
         if (userRepository.existsByEmail(email)) {
@@ -78,6 +88,10 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String email = normalizeEmail(request.email());
 
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+
         // Throws BadCredentialsException for unknown email or wrong password.
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(email, request.password()));
@@ -89,12 +103,12 @@ public class AuthService {
     }
 
     private AuthResponse buildResponse(UserEntity user) {
-        String token = tokenProvider.generateToken(user.getEmail(), user.getRole());
+        String token = tokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole());
         return new AuthResponse(token, "Bearer", tokenProvider.getExpirationSeconds(), UserResponse.from(user));
     }
 
     private boolean isValidInviteCode(String provided) {
-        if (provided == null) {
+        if (provided == null || provided.isBlank()) {
             return false;
         }
         // Constant-time comparison
