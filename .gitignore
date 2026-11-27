@@ -1,0 +1,8 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime Logs (preserve project_progress.log)
+*.log
+!project_progress.log

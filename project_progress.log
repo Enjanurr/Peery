@@ -1,83 +1,59 @@
-PEERY — MASTER STATUS LOG
-========================
+PEERY — CURRENT MASTER PROGRESS LOG
+===================================
 
-Project Name: Peery — Peer Evaluation & Team Assessment Platform
-Date: 2026-11-01
-Overall Status: Phase 1 is complete. Phase 2 and subsequent phases are pending / in progress.
+Project: Peery — Peer Evaluation & Team Assessment Platform
+Updated: 2026-11-08 10:13 (+08:00)
 
-COMPLETED TASKS
----------------
-[x] Phase 1: Auth & roles
-    Authentication and role-based access work is complete and verified via Postman testing.
+ACCOMPLISHMENT
+--------------
+Feature implementation: 100% of the five roadmap phases are represented in
+the current workspace, with the additional profile and password-reset
+features implemented outside the roadmap.
 
-PENDING / IN-PROGRESS TASKS
----------------------------
-[ ] Phase 2: Projects & teams
-    Project and team management configuration and UI wiring.
+Release / verification status: NOT COMPLETE. Live integration and acceptance
+testing remain outstanding. The 100% figure refers to implementation
+availability, not test sign-off or production readiness.
 
-[ ] Phase 3: Epic 3 — Confidential Peer Evaluation Engine (current feature)
-    [ ] 3.1 Pending Evaluation Tracker & Teammate Selector
-    [ ] 3.2 Rubric Rating & Qualitative Feedback Submission
-    [ ] 3.3 Pre-Deadline Editing & Anonymity Protection
-    The README's milestone checklist is also still unchecked:
-    pending-status/progress retrieval, end-to-end create/update validation,
-    live API wiring for the evaluation UI, and anonymity verification.
-
-[ ] Phase 4: Score aggregation + StudentResultSummaryDTO
-    Build anonymized student result summaries and score aggregation.
-
-[ ] Phase 5: Instructor view, rater attribution, and grade overrides
-    Add instructor attribution and grade overrides requiring a mandatory
-    reason.
+IMPLEMENTED PHASES
+------------------
+- [x] Phase 1 — Auth & roles: authentication and role-based access.
+- [x] Phase 2 — Projects & teams: instructor project/team management and
+      student project/team views.
+- [x] Phase 3 — Confidential Peer Evaluation Engine: evaluation window and
+      criteria, pending teammate list, create/read/update evaluation flows,
+      rubric form, deadlines, and anonymity-focused student APIs.
+- [x] Phase 4 — Score aggregation and anonymized student result summaries.
+- [x] Phase 5 — Instructor attribution, gradebook, grade overrides, and
+      override history/revocation.
+- [x] Additional — User profile viewing/updating and password changes.
+- [x] Additional — Forgot-password and reset-password flows.
 
 TESTING STATUS
 --------------
-- Backend authentication Postman endpoints TC1–TC8: verified.
-- Core Spring Boot configurations: verified.
-- Phase 2 through Phase 5-specific test checklists in the README: remain unchecked.
+- [x] Frontend production build (`npm run build`) passed on 2026-11-08.
+- [x] Backend unit tests (`mvnw.cmd test`) passed on 2026-11-08:
+      11 tests, 0 failures, 0 errors, 0 skipped.
+      Covered test classes: JwtTokenProviderTest (5) and
+      ScoreAggregatorTest (6).
+- [ ] Run the live Phase 2 project/team API integration suite.
+- [ ] Run the live Phase 3 evaluation API integration suite.
+- [ ] Run the live Phase 5 grade/override API integration suite.
+- [ ] Perform end-to-end/acceptance verification for profile and
+      password-reset flows; no dedicated profile/reset integration suite was
+      found during this status review.
+- [ ] Reconcile README.md Section 14 and phase test checklists after testing.
 
-Source of roadmap status: README.md, Section 14 (Roadmap).
+NEXT ACTION
+-----------
+Run the integration suites against the configured, running backend, then
+verify account profile/password-reset behavior and update test/checklist
+status based on actual results.
 
-
-PROGRESS UPDATE — 2026-11-02 11:25 (+08:00)
-==========================================
-[SUCCESS] Phase 2 — Projects & Teams implementation review
-
-Implemented surfaces found in the workspace:
-- Backend instructor project endpoints:
-  GET/POST /api/instructor/projects
-  GET/PUT/DELETE /api/instructor/projects/{projectId}
-  GET /api/instructor/students
-- Backend team and membership endpoints:
-  POST/DELETE /api/instructor/projects/{projectId}/teams
-  POST /api/instructor/projects/{projectId}/teams/{teamId}/members
-  DELETE /api/instructor/projects/{projectId}/teams/{teamId}/members/{studentId}
-- Backend student project endpoint:
-  GET /api/student/projects
-- Frontend project/team API integration and project/team UI are present.
-- Phase 2 frontend API integration test is present; its live execution is
-  still pending.
-
-Verification:
-- [x] Frontend production build (`npm run build`) passed.
-- [x] Backend test suite (`mvnw.cmd test`) passed: 5 tests, 0 failures/errors
-      (JwtTokenProviderTest).
-- [ ] Run the Phase 2 live frontend API integration suite against the backend.
-
-PHASE CHECKLIST / NEXT ACTION
------------------------------
-- [x] Project CRUD API and instructor project views are implemented.
-- [x] Team creation/deletion and student assignment/removal APIs are implemented.
-- [x] Student project/team listing API and frontend integration are implemented.
-- [ ] Run the Phase 2 live integration test with the test invite code and a
-      running backend; then reconcile README.md Section 14 before marking
-      Phase 2 complete.
-
-Estimated overall roadmap progress: 40% (Phase 1 complete and Phase 2
-implementation present out of five roadmap phases). Phase 2 is not signed off
-until its live integration verification is completed. README.md Section 14
-currently marks only Phase 1 complete; it was not changed in this update.
-
-Code safety: no source code, application files, or README checklists were
-modified for this update. This entry records existing implementation and
-verification evidence only.
+SOURCE / SCOPE NOTES
+--------------------
+- Implementation status reflects the current workspace files, including
+  backend controllers/services and frontend pages/API modules for all five
+  phases and the two additional account features.
+- README.md Section 14 is stale: it still marks Phase 2 unchecked and Phases
+  3–5 unchecked. This log does not change the README.
+- No application source code was modified for this log update.

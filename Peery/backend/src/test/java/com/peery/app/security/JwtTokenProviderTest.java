@@ -17,19 +17,26 @@ class JwtTokenProviderTest {
     private final JwtTokenProvider provider = new JwtTokenProvider(SECRET, 60);
 
     @Test
-    void generatedTokenCarriesEmailAndRole() {
-        String token = provider.generateToken("student@school.edu", RoleEntity.STUDENT);
+    void generatedTokenCarriesUserIdEmailAndRole() {
+        String token = provider.generateToken(42L, "student@school.edu", RoleEntity.STUDENT);
 
         Claims claims = provider.parse(token);
 
+        assertEquals(42L, provider.extractUserId(claims));
         assertEquals("student@school.edu", claims.getSubject());
         assertEquals("STUDENT", claims.get("role", String.class));
     }
 
     @Test
+    void nullUserIdIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> provider.generateToken(null, "student@school.edu", RoleEntity.STUDENT));
+    }
+
+    @Test
     void tokenSignedWithAnotherSecretIsRejected() {
         String foreign = new JwtTokenProvider(OTHER_SECRET, 60)
-                .generateToken("hacker@evil.com", RoleEntity.INSTRUCTOR);
+                .generateToken(99L, "hacker@evil.com", RoleEntity.INSTRUCTOR);
 
         assertThrows(JwtException.class, () -> provider.parse(foreign));
     }
@@ -37,7 +44,7 @@ class JwtTokenProviderTest {
     @Test
     void expiredTokenIsRejected() {
         String expired = new JwtTokenProvider(SECRET, -1)
-                .generateToken("student@school.edu", RoleEntity.STUDENT);
+                .generateToken(42L, "student@school.edu", RoleEntity.STUDENT);
 
         assertThrows(ExpiredJwtException.class, () -> provider.parse(expired));
     }

@@ -20,6 +20,7 @@ public class UserService {
     public UserResponse getByEmail(String email) {
         return userRepository.findByEmail(email)
                 .map(UserResponse::from)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
     }
 }
