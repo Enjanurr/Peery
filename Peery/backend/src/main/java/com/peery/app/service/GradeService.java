@@ -40,6 +40,7 @@ public class GradeService {
 
     private static final Logger log = LoggerFactory.getLogger(GradeService.class);
     private static final int REASON_MIN = 10;
+    private static final int REASON_MAX = 1000;
 
     private final UserRepository userRepository;
     private final TeamMemberRepository teamMemberRepository;
@@ -200,12 +201,20 @@ public class GradeService {
                         "That student is not on a team in this project"));
     }
 
-    /** Bean validation checks the raw length; this rejects reasons that are mostly whitespace. */
-    private static String cleanReason(String reason) {
-        String trimmed = reason == null ? "" : reason.trim();
-        if (trimmed.length() < REASON_MIN) {
+    /**
+     * Trims Unicode whitespace and validates Unicode code-point count so it matches
+     * PostgreSQL's char_length(btrim(reason)) constraint (even for emoji / surrogate pairs).
+     */
+    static String cleanReason(String reason) {
+        String trimmed = reason == null ? "" : reason.strip();
+        int codePoints = trimmed.codePointCount(0, trimmed.length());
+        if (codePoints < REASON_MIN) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "REASON_TOO_SHORT",
                     "A reason of at least " + REASON_MIN + " characters is required");
+        }
+        if (codePoints > REASON_MAX) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REASON_TOO_LONG",
+                    "Reason must be at most " + REASON_MAX + " characters");
         }
         return trimmed;
     }

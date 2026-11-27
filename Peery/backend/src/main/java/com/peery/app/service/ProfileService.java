@@ -7,6 +7,7 @@ import com.peery.app.entity.RoleEntity;
 import com.peery.app.entity.UserEntity;
 import com.peery.app.entity.UserProfileEntity;
 import com.peery.app.exception.ApiException;
+import com.peery.app.repository.PasswordResetTokenRepository;
 import com.peery.app.repository.UserAccountRepository;
 import com.peery.app.repository.UserProfileRepository;
 import com.peery.app.repository.UserRepository;
@@ -26,17 +27,20 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final UserAccountRepository accountRepository;
     private final UserProfileRepository profileRepository;
+    private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public ProfileService(UserRepository userRepository,
                           UserAccountRepository accountRepository,
                           UserProfileRepository profileRepository,
+                          PasswordResetTokenRepository tokenRepository,
                           PasswordEncoder passwordEncoder,
                           Clock clock) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.profileRepository = profileRepository;
+        this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
@@ -93,17 +97,20 @@ public class ProfileService {
         }
 
         Instant now = clock.instant();
-        UserProfileEntity profile = profileRepository.findById(userId)
-                .orElseGet(() -> new UserProfileEntity(userId, now));
-        profile.update(
-                role == RoleEntity.STUDENT ? clean(request.studentNumber()) : null,
-                role == RoleEntity.STUDENT ? clean(request.program()) : null,
-                role == RoleEntity.INSTRUCTOR ? clean(request.employeeCode()) : null,
-                role == RoleEntity.INSTRUCTOR ? clean(request.department()) : null,
-                now);
-        profileRepository.save(profile);
+        if (emailChanged) {
+            tokenRepository.invalidateOpenTokens(userId, now);
+        }
 
-        return new UpdateProfileResponse(toResponse(userId, newEmail, fullName, role, profile), emailChanged);
+        String studentNumber = role == RoleEntity.STUDENT ? clean(request.studentNumber()) : null;
+        String program = role == RoleEntity.STUDENT ? clean(request.program()) : null;
+        String employeeCode = role == RoleEntity.INSTRUCTOR ? clean(request.employeeCode()) : null;
+        String department = role == RoleEntity.INSTRUCTOR ? clean(request.department()) : null;
+
+        profileRepository.upsert(userId, studentNumber, program, employeeCode, department, now);
+
+        return new UpdateProfileResponse(
+                new ProfileResponse(userId, newEmail, fullName, role, studentNumber, program, employeeCode, department),
+                emailChanged);
     }
 
     // -------------------------------------------------------------- helpers

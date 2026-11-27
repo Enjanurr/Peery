@@ -233,6 +233,9 @@ public class EvaluationService {
         Set<Long> seen = new HashSet<>();
 
         for (ScoreInput input : inputs) {
+            if (input == null || input.criterionId() == null || input.score() == null) {
+                throw invalidScores("Each score entry must include a criterionId and score");
+            }
             CriterionEntity criterion = byId.get(input.criterionId());
             if (criterion == null) {
                 throw invalidScores("Unknown criterion id " + input.criterionId());
