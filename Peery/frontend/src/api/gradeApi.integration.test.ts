@@ -298,17 +298,10 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     );
   });
 
-  it('8. re-locks everything when the window is reopened, then 404s after deletion', async () => {
-    await setWindow(-3600e3, 8 * DAY);
+  it('8. blocks reopening a closed window, then 404s cleanly after project deletion', async () => {
+    await expectApiError(setWindow(-3600e3, 8 * DAY), 409, 'PROJECT_ALREADY_CLOSED');
 
     useToken(instructor.token);
-    await expectApiError(gradeApi.getAttribution(projectId), 422, 'ATTRIBUTION_NOT_AVAILABLE');
-    await expectApiError(
-      gradeApi.setOverride(projectId, studentA.user.id, { overridePercent: 90, reason: REASON }),
-      422,
-      'EVALUATION_NOT_CLOSED',
-    );
-
     await projectApi.deleteProject(projectId);
     await expectApiError(gradeApi.getOverrideHistory(projectId, studentA.user.id), 404, 'PROJECT_NOT_FOUND');
   });

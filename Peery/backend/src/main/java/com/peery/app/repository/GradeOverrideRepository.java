@@ -1,14 +1,19 @@
 package com.peery.app.repository;
 
 import com.peery.app.entity.GradeOverrideEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface GradeOverrideRepository extends JpaRepository<GradeOverrideEntity, Long> {
+/** Append-only repository for grade overrides; delete methods are intentionally omitted. */
+public interface GradeOverrideRepository extends Repository<GradeOverrideEntity, Long> {
+
+    GradeOverrideEntity save(GradeOverrideEntity entity);
+
+    boolean existsByProjectId(Long projectId);
 
     Optional<GradeOverrideEntity> findFirstByProjectIdAndStudentIdOrderByIdDesc(Long projectId, Long studentId);
 

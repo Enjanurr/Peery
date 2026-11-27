@@ -1,5 +1,6 @@
 package com.peery.app.service;
 
+import com.peery.app.dto.EvaluationState;
 import com.peery.app.dto.ProjectCountRow;
 import com.peery.app.dto.ProjectDetailResponse;
 import com.peery.app.dto.ProjectRequest;
@@ -12,6 +13,7 @@ import com.peery.app.entity.TeamEntity;
 import com.peery.app.entity.TeamMemberEntity;
 import com.peery.app.entity.UserEntity;
 import com.peery.app.exception.ApiException;
+import com.peery.app.repository.GradeOverrideRepository;
 import com.peery.app.repository.ProjectRepository;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.TeamRepository;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,15 +37,21 @@ public class ProjectService {
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
+    private final GradeOverrideRepository gradeOverrideRepository;
+    private final EvaluationWindowPolicy windowPolicy;
 
     public ProjectService(ProjectRepository projectRepository,
                           TeamRepository teamRepository,
                           TeamMemberRepository teamMemberRepository,
-                          UserRepository userRepository) {
+                          UserRepository userRepository,
+                          GradeOverrideRepository gradeOverrideRepository,
+                          EvaluationWindowPolicy windowPolicy) {
         this.projectRepository = projectRepository;
         this.teamRepository = teamRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.userRepository = userRepository;
+        this.gradeOverrideRepository = gradeOverrideRepository;
+        this.windowPolicy = windowPolicy;
     }
 
     @Transactional(readOnly = true)
@@ -116,11 +125,32 @@ public class ProjectService {
         ProjectEntity project = getOwnedProject(email, projectId);
         validateWindow(request.evalStartDate(), request.evalEndDate());
 
+        Instant nextStart = request.evalStartDate();
+        Instant nextEnd = request.evalEndDate();
+        boolean datesChanged = !sameMinute(nextStart, project.getEvalStartDate())
+                || !sameMinute(nextEnd, project.getEvalEndDate());
+
+        if (windowPolicy.stateOf(project) == EvaluationState.CLOSED) {
+            if (windowPolicy.stateOf(nextStart, nextEnd) != EvaluationState.CLOSED) {
+                throw new ApiException(HttpStatus.CONFLICT, "PROJECT_ALREADY_CLOSED",
+                        "A closed evaluation window cannot be reopened");
+            }
+            if (gradeOverrideRepository.existsByProjectId(projectId)) {
+                if (datesChanged) {
+                    throw new ApiException(HttpStatus.CONFLICT, "EVALUATION_WINDOW_LOCKED",
+                            "Evaluation dates cannot be changed after grade overrides have been recorded");
+                }
+                // Preserve exact stored timestamps when only title/description is edited via minute-precision inputs.
+                nextStart = project.getEvalStartDate();
+                nextEnd = project.getEvalEndDate();
+            }
+        }
+
         project.update(
                 request.title().trim(),
                 blankToNull(request.description()),
-                request.evalStartDate(),
-                request.evalEndDate());
+                nextStart,
+                nextEnd);
 
         return toResponse(project,
                 teamRepository.countByProjectId(projectId),
@@ -134,7 +164,8 @@ public class ProjectService {
     }
 
     @Transactional(readOnly = true)
-    public List<StudentSummaryResponse> listStudents() {
+    public List<StudentSummaryResponse> listStudents(String email) {
+        currentUser(email);
         return userRepository.findByRoleOrderByFullNameAsc(RoleEntity.STUDENT).stream()
                 .map(StudentSummaryResponse::from)
                 .toList();
@@ -156,6 +187,10 @@ public class ProjectService {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
+    }
+
+    private static boolean sameMinute(Instant a, Instant b) {
+        return a.truncatedTo(ChronoUnit.MINUTES).equals(b.truncatedTo(ChronoUnit.MINUTES));
     }
 
     private static void validateWindow(Instant start, Instant end) {

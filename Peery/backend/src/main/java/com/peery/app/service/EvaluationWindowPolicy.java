@@ -25,11 +25,16 @@ public class EvaluationWindowPolicy {
 
     /** The end instant is inclusive. */
     public EvaluationState stateOf(ProjectEntity project) {
+        return stateOf(project.getEvalStartDate(), project.getEvalEndDate());
+    }
+
+    /** Evaluates window state for an arbitrary [start, end] pair against the current clock. */
+    public EvaluationState stateOf(Instant start, Instant end) {
         Instant now = clock.instant();
-        if (now.isBefore(project.getEvalStartDate())) {
+        if (now.isBefore(start)) {
             return EvaluationState.NOT_OPEN;
         }
-        if (now.isAfter(project.getEvalEndDate())) {
+        if (now.isAfter(end)) {
             return EvaluationState.CLOSED;
         }
         return EvaluationState.OPEN;

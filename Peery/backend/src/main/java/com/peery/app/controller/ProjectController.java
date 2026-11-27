@@ -65,7 +65,7 @@ public class ProjectController {
 
     /** Roster used by the team-assignment dropdown. */
     @GetMapping("/students")
-    public List<StudentSummaryResponse> listStudents() {
-        return projectService.listStudents();
+    public List<StudentSummaryResponse> listStudents(Authentication authentication) {
+        return projectService.listStudents(authentication.getName());
     }
 }
