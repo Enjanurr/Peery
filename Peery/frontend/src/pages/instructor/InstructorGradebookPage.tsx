@@ -2,6 +2,7 @@ import { ArrowLeft, Clock } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getGradebook, revokeOverride, setOverride } from '../../api/gradeApi.ts';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import OverrideDialog, { type OverrideFormValues } from '../../components/OverrideDialog.tsx';
 import OverrideHistoryPanel from '../../components/OverrideHistoryPanel.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
@@ -50,9 +51,7 @@ export default function InstructorGradebookPage() {
     return (
       <DashboardLayout title="Grades">
         {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load the gradebook.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load the gradebook.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -74,6 +73,8 @@ export default function InstructorGradebookPage() {
   return (
     <DashboardLayout title={`Grades: ${data.projectTitle}`}>
       {back}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       {!closed && (
         <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">

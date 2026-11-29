@@ -1,8 +1,9 @@
-import { GraduationCap, LogOut } from 'lucide-react';
+import { GraduationCap, LogOut, User as UserIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.ts';
-import { Link } from 'react-router-dom';
+import { homePathFor } from '../utils/roles.ts';
+
 interface DashboardLayoutProps {
   title: string;
   children: ReactNode;
@@ -23,29 +24,38 @@ export default function DashboardLayout({ title, children }: DashboardLayoutProp
   return (
     <div className="min-h-screen bg-slate-900">
       <header className="border-b border-slate-800 bg-slate-800/60">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2 font-semibold">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <Link
+            to={homePathFor(user.role)}
+            className="flex shrink-0 items-center gap-2 font-semibold text-slate-100 hover:text-white"
+          >
             <GraduationCap className="h-5 w-5 text-indigo-400" />
             Peery
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-slate-300">{user.fullName}</span>
-            <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-xs text-indigo-300">
+          </Link>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+            <span className="max-w-[140px] truncate text-slate-300 sm:max-w-[220px]" title={user.fullName}>
+              {user.fullName}
+            </span>
+            <span className="shrink-0 rounded-full bg-indigo-500/20 px-2 py-0.5 text-xs text-indigo-300">
               {user.role}
             </span>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-700"
+            <Link
+              to="/profile"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-700 hover:text-white"
             >
-              <LogOut className="h-4 w-4" />
+              <UserIcon className="h-4 w-4" aria-hidden="true" />
+              Profile
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-700 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               Log out
             </button>
-            <Link to="/profile" className="text-sm text-slate-300 hover:text-white">
-  Profile
-</Link>
           </div>
         </div>
-        
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8">

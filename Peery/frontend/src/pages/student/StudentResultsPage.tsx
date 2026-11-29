@@ -5,6 +5,7 @@ import { getMyGrade } from '../../api/gradeApi.ts';
 import { getMyResults } from '../../api/resultsApi.ts';
 import CommentList from '../../components/CommentList.tsx';
 import CriterionBreakdown from '../../components/CriterionBreakdown.tsx';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { EvaluationWindow } from '../../types/evaluation.ts';
@@ -43,7 +44,7 @@ export default function StudentResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = Number(projectId);
 
-  const { data, loading, error } = useAsyncData(() => loadResults(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => loadResults(id), [id]);
 
   if (Number.isNaN(id)) {
     return <Navigate to="/student/projects" replace />;
@@ -72,9 +73,7 @@ export default function StudentResultsPage() {
     return (
       <DashboardLayout title="My results">
         {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load your results.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load your results.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -83,6 +82,7 @@ export default function StudentResultsPage() {
     return (
       <DashboardLayout title="My results">
         {back}
+        {error && <ErrorAlert message={error} onRetry={reload} />}
         <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-700/40 px-4 py-3 text-sm text-slate-300">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{lockedMessage(data.evalWindow)}</p>
@@ -97,6 +97,8 @@ export default function StudentResultsPage() {
   return (
     <DashboardLayout title="My results">
       {back}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       {grade.finalPercent !== null && (
         <section className="mt-4 rounded-xl bg-slate-800 p-5">

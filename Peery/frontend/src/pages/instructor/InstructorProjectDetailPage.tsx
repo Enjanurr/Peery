@@ -11,6 +11,7 @@ import {
   removeTeamMember,
   updateProject,
 } from '../../api/projectApi.ts';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import ProjectForm from '../../components/ProjectForm.tsx';
 import StatusBadge from '../../components/StatusBadge.tsx';
 import TeamPanel from '../../components/TeamPanel.tsx';
@@ -98,9 +99,7 @@ export default function InstructorProjectDetailPage() {
   if (!data) {
     return (
       <DashboardLayout title="Project">
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Project not found.'}
-        </p>
+        <ErrorAlert message={error || 'Project not found.'} onRetry={reload} />
         <Link to="/instructor/projects" className="mt-4 inline-block text-indigo-400 hover:underline">
           Back to projects
         </Link>
@@ -121,6 +120,8 @@ export default function InstructorProjectDetailPage() {
         <ArrowLeft className="h-4 w-4" />
         All projects
       </Link>
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       {actionError && (
         <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">

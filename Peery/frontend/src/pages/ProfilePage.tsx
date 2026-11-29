@@ -2,13 +2,14 @@ import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getProfile } from '../api/profileApi.ts';
 import ChangePasswordForm from '../components/ChangePasswordForm.tsx';
+import ErrorAlert from '../components/ErrorAlert.tsx';
 import ProfileForm from '../components/ProfileForm.tsx';
 import { useAsyncData } from '../hooks/useAsyncData.ts';
 import DashboardLayout from '../layouts/DashboardLayout.tsx';
 import { homePathFor } from '../utils/roles.ts';
 
 export default function ProfilePage() {
-  const { data, loading, error } = useAsyncData(getProfile, []);
+  const { data, loading, error, reload } = useAsyncData(getProfile, []);
 
   if (loading && !data) {
     return (
@@ -21,9 +22,7 @@ export default function ProfilePage() {
   if (!data) {
     return (
       <DashboardLayout title="My profile">
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load your profile.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load your profile.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -37,6 +36,8 @@ export default function ProfilePage() {
         <ArrowLeft className="h-4 w-4" />
         Dashboard
       </Link>
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <ProfileForm profile={data} />

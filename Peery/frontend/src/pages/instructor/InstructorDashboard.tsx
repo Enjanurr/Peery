@@ -15,7 +15,7 @@ export default function InstructorDashboard() {
       >
         Manage projects
       </Link>
-      <RbacProbe />
+      {import.meta.env.DEV && <RbacProbe />}
     </DashboardLayout>
   );
 }

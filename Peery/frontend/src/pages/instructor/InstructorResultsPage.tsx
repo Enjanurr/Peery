@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { getProjectResults } from '../../api/resultsApi.ts';
 import CommentList from '../../components/CommentList.tsx';
 import CriterionBreakdown from '../../components/CriterionBreakdown.tsx';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { TeamResults } from '../../types/results.ts';
@@ -61,7 +62,7 @@ export default function InstructorResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = Number(projectId);
 
-  const { data, loading, error } = useAsyncData(() => getProjectResults(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => getProjectResults(id), [id]);
 
   if (Number.isNaN(id)) {
     return <Navigate to="/instructor/projects" replace />;
@@ -106,9 +107,7 @@ export default function InstructorResultsPage() {
     return (
       <DashboardLayout title="Project results">
         {nav}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load the results.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load the results.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -118,6 +117,8 @@ export default function InstructorResultsPage() {
   return (
     <DashboardLayout title={`Results: ${data.projectTitle}`}>
       {nav}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       <div
         className={`mt-4 flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${

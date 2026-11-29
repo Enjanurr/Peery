@@ -9,6 +9,7 @@ import {
   updateEvaluation,
 } from '../../api/evaluationApi.ts';
 import DeadlineBanner from '../../components/DeadlineBanner.tsx';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import EvaluationForm from '../../components/EvaluationForm.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
@@ -47,7 +48,7 @@ export default function EvaluateTeammatePage() {
   const evaluateeId = Number(params.evaluateeId);
   const navigate = useNavigate();
 
-  const { data, loading, error } = useAsyncData(
+  const { data, loading, error, reload } = useAsyncData(
     () => loadPageData(projectId, evaluateeId),
     [projectId, evaluateeId],
   );
@@ -80,9 +81,7 @@ export default function EvaluateTeammatePage() {
     return (
       <DashboardLayout title="Evaluate teammate">
         {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load this evaluation.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load this evaluation.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -112,6 +111,8 @@ export default function EvaluateTeammatePage() {
   return (
     <DashboardLayout title={`Evaluate ${teammate.evaluateeName}`}>
       {back}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       <div className="mt-4 space-y-4">
         <DeadlineBanner evalWindow={evalWindow} />

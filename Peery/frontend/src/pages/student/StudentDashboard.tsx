@@ -15,7 +15,7 @@ export default function StudentDashboard() {
       >
         My projects
       </Link>
-      <RbacProbe />
+      {import.meta.env.DEV && <RbacProbe />}
     </DashboardLayout>
   );
 }

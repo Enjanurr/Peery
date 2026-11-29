@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createProject, listInstructorProjects } from '../../api/projectApi.ts';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import ProjectCard from '../../components/ProjectCard.tsx';
 import ProjectForm from '../../components/ProjectForm.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
@@ -10,7 +11,7 @@ import type { ProjectPayload } from '../../types/project.ts';
 
 export default function InstructorProjectsPage() {
   const navigate = useNavigate();
-  const { data: projects, loading, error } = useAsyncData(listInstructorProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listInstructorProjects, []);
   const [showForm, setShowForm] = useState<boolean>(false);
 
   const handleCreate = async (payload: ProjectPayload): Promise<void> => {
@@ -45,11 +46,7 @@ export default function InstructorProjectsPage() {
 
       <div className="mt-6">
         {loading && !projects && <p className="text-slate-400">Loading projects…</p>}
-        {error && (
-          <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {error}
-          </p>
-        )}
+        {error && <ErrorAlert message={error} onRetry={reload} className="mb-4" />}
         {projects && projects.length === 0 && (
           <p className="text-slate-400">No projects yet. Create your first one above.</p>
         )}

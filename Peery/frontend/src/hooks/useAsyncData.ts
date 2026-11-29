@@ -8,12 +8,28 @@ interface AsyncState<T> {
   reload: () => void;
 }
 
-/** Loads data on mount / when deps change. `reload()` refetches but keeps the old data visible. */
+function haveDepsChanged(prev: DependencyList, next: DependencyList): boolean {
+  if (prev.length !== next.length) return true;
+  return next.some((item, i) => !Object.is(item, prev[i]));
+}
+
+/**
+ * Loads data on mount and whenever `deps` change (clearing stale data from previous deps).
+ * `reload()` refetches in place while keeping the existing data visible until the new value arrives.
+ */
 export function useAsyncData<T>(fetcher: () => Promise<T>, deps: DependencyList): AsyncState<T> {
+  const [prevDeps, setPrevDeps] = useState<DependencyList>(deps);
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [tick, setTick] = useState<number>(0);
+
+  if (haveDepsChanged(prevDeps, deps)) {
+    setPrevDeps(deps);
+    setData(null);
+    setLoading(true);
+    setError('');
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +55,7 @@ export function useAsyncData<T>(fetcher: () => Promise<T>, deps: DependencyList)
 
   const reload = useCallback((): void => {
     setLoading(true);
+    setError('');
     setTick((t) => t + 1);
   }, []);
 

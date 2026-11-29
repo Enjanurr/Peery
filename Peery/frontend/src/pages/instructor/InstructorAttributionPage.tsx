@@ -2,6 +2,7 @@ import { ArrowLeft, Lock, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getAttribution } from '../../api/gradeApi.ts';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { AttributedEvaluation, AttributionResponse } from '../../types/grades.ts';
@@ -54,7 +55,7 @@ export default function InstructorAttributionPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = Number(projectId);
 
-  const { data, loading, error } = useAsyncData(() => loadAttribution(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => loadAttribution(id), [id]);
   const [filter, setFilter] = useState<string>('');
 
   if (Number.isNaN(id)) {
@@ -84,9 +85,7 @@ export default function InstructorAttributionPage() {
     return (
       <DashboardLayout title="Attribution">
         {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load attribution.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load attribution.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -95,6 +94,7 @@ export default function InstructorAttributionPage() {
     return (
       <DashboardLayout title="Attribution">
         {back}
+        {error && <ErrorAlert message={error} onRetry={reload} />}
         <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-700/40 px-4 py-3 text-sm text-slate-300">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <p>Who rated whom is revealed only after the evaluation deadline has passed.</p>
@@ -122,6 +122,8 @@ export default function InstructorAttributionPage() {
   return (
     <DashboardLayout title={`Attribution: ${attribution.projectTitle}`}>
       {back}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />

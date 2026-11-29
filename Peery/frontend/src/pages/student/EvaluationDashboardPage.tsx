@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getEvaluationWindow, getPendingEvaluations } from '../../api/evaluationApi.ts';
 import DeadlineBanner from '../../components/DeadlineBanner.tsx';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import TeammateCard from '../../components/TeammateCard.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
@@ -10,7 +11,7 @@ export default function EvaluationDashboardPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = Number(projectId);
 
-  const { data, loading, error } = useAsyncData(
+  const { data, loading, error, reload } = useAsyncData(
     () => Promise.all([getEvaluationWindow(id), getPendingEvaluations(id)]),
     [id],
   );
@@ -42,9 +43,7 @@ export default function EvaluationDashboardPage() {
     return (
       <DashboardLayout title="Peer evaluation">
         {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load your evaluations.'}
-        </p>
+        <ErrorAlert message={error || 'Could not load your evaluations.'} onRetry={reload} />
       </DashboardLayout>
     );
   }
@@ -56,6 +55,8 @@ export default function EvaluationDashboardPage() {
   return (
     <DashboardLayout title="Peer evaluation">
       {back}
+
+      {error && <ErrorAlert message={error} onRetry={reload} />}
 
       <div className="mt-4">
         <DeadlineBanner evalWindow={evalWindow} />

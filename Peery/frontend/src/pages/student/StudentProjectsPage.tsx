@@ -1,12 +1,13 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { listMyProjects } from '../../api/projectApi.ts';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
 import ProjectCard from '../../components/ProjectCard.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 
 export default function StudentProjectsPage() {
-  const { data: projects, loading, error } = useAsyncData(listMyProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listMyProjects, []);
 
   return (
     <DashboardLayout title="My Projects">
@@ -20,11 +21,7 @@ export default function StudentProjectsPage() {
 
       <div className="mt-4">
         {loading && !projects && <p className="text-slate-400">Loading projects…</p>}
-        {error && (
-          <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {error}
-          </p>
-        )}
+        {error && <ErrorAlert message={error} onRetry={reload} className="mb-4" />}
         {projects && projects.length === 0 && (
           <p className="text-slate-400">You are not part of any project yet.</p>
         )}
