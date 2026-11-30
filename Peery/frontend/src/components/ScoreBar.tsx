@@ -3,13 +3,12 @@ import { formatScore } from '../utils/scores.ts';
 interface ScoreBarProps {
   label: string;
   average: number | null;
-  min: number;
   max: number;
 }
 
-export default function ScoreBar({ label, average, min, max }: ScoreBarProps) {
+export default function ScoreBar({ label, average, max }: ScoreBarProps) {
   const percent =
-    average === null ? 0 : Math.min(100, Math.max(0, ((average - min) / (max - min)) * 100));
+    average === null || max <= 0 ? 0 : Math.min(100, Math.max(0, (average / max) * 100));
 
   return (
     <div>

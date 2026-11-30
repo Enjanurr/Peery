@@ -17,7 +17,6 @@ export default function CriterionBreakdown({ criteria }: CriterionBreakdownProps
           key={criterion.criterionId}
           label={criterion.criterionName}
           average={criterion.average}
-          min={criterion.minScore}
           max={criterion.maxScore}
         />
       ))}

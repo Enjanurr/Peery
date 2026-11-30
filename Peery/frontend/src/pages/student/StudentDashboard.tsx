@@ -7,7 +7,7 @@ export default function StudentDashboard() {
   return (
     <DashboardLayout title="Student Dashboard">
       <p className="mt-2 text-slate-400">
-        Welcome, {user?.fullName}. Your projects will appear here.
+        Welcome back, {user?.fullName}. Open your assigned projects to submit confidential peer evaluations and view released results.
       </p>
       <Link
         to="/student/projects"

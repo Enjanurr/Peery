@@ -7,7 +7,7 @@ export default function InstructorDashboard() {
   return (
     <DashboardLayout title="Instructor Dashboard">
       <p className="mt-2 text-slate-400">
-        Welcome, {user?.fullName}. Your courses will appear here.
+        Welcome back, {user?.fullName}. Manage projects, assign teams, review evaluation results, and record grade overrides.
       </p>
       <Link
         to="/instructor/projects"
