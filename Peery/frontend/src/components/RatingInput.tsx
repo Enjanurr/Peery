@@ -29,7 +29,7 @@ export default function RatingInput({
       </p>
       {description && <p className="text-xs text-slate-400">{description}</p>}
 
-      <div role="radiogroup" aria-labelledby={labelId} className="mt-2 flex gap-2">
+      <div role="radiogroup" aria-labelledby={labelId} className="mt-2 flex flex-wrap gap-2">
         {options.map((option) => {
           const selected = value === option;
           return (

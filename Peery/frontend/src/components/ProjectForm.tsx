@@ -1,9 +1,10 @@
-import { Loader2 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import type { Project, ProjectPayload } from '../types/project.ts';
 import { localInputToIso, toLocalInputValue } from '../utils/dates.ts';
 import { parseApiError } from '../utils/errors.ts';
+import Button from './Button.tsx';
 import FormField from './FormField.tsx';
+import TextareaField from './TextareaField.tsx';
 
 interface ProjectFormProps {
   initial?: Pick<Project, 'title' | 'description' | 'evalStartDate' | 'evalEndDate'>;
@@ -91,22 +92,14 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
         required
       />
 
-      <div>
-        <label htmlFor="description" className="mb-1 block text-sm font-medium text-slate-300">
-          Description
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={3}
-          value={form.description}
-          onChange={handleChange}
-          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-        />
-        {fieldErrors.description && (
-          <p className="mt-1 text-sm text-rose-400">{fieldErrors.description}</p>
-        )}
-      </div>
+      <TextareaField
+        label="Description"
+        id="description"
+        rows={3}
+        value={form.description}
+        onChange={handleChange}
+        error={fieldErrors.description}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
@@ -130,29 +123,19 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
           {error}
         </p>
       )}
 
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-medium hover:bg-indigo-500 disabled:opacity-60"
-        >
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={submitting}>
           {submitLabel}
-        </button>
+        </Button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={submitting}
-            className="rounded-lg bg-slate-700 px-4 py-2 hover:bg-slate-600 disabled:opacity-60"
-          >
+          <Button variant="secondary" onClick={onCancel} disabled={submitting}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

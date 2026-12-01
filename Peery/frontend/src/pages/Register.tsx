@@ -1,10 +1,13 @@
-import { GraduationCap, Loader2 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout.tsx';
+import Button from '../components/Button.tsx';
 import FormField from '../components/FormField.tsx';
+import SelectField from '../components/SelectField.tsx';
 import { useAuth } from '../hooks/useAuth.ts';
 import type { Role } from '../types/auth.ts';
 import { parseApiError } from '../utils/errors.ts';
+import { passwordProblem } from '../utils/profileErrors.ts';
 import { ROLES, homePathFor } from '../utils/roles.ts';
 
 interface RegisterFormState {
@@ -43,12 +46,30 @@ export default function Register() {
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>): void => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
-  // Quick client-side checks; the backend remains the source of truth.
+  // Quick client-side checks mirroring backend rules; the backend remains the source of truth.
   const validate = (): FieldErrors => {
     const errors: FieldErrors = {};
-    if (form.password.length < 8) errors.password = 'Password must be at least 8 characters';
+    if (!form.fullName.trim()) {
+      errors.fullName = 'Full name is required';
+    } else if (form.fullName.trim().length > 100) {
+      errors.fullName = 'Full name must be at most 100 characters';
+    }
+    const trimmedEmail = form.email.trim();
+    if (!trimmedEmail) {
+      errors.email = 'Email is required';
+    } else if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+      errors.email = 'Enter a valid email address';
+    }
+    const pwdIssue = passwordProblem(form.password);
+    if (pwdIssue) errors.password = pwdIssue;
     if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match';
     if (form.role === ROLES.INSTRUCTOR && !form.inviteCode.trim()) {
       errors.inviteCode = 'Invite code is required for instructors';
@@ -67,8 +88,8 @@ export default function Register() {
     setSubmitting(true);
     try {
       const created = await register({
-        fullName: form.fullName,
-        email: form.email,
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
         password: form.password,
         role: form.role,
         inviteCode: form.role === ROLES.INSTRUCTOR ? form.inviteCode : undefined,
@@ -84,104 +105,84 @@ export default function Register() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-8">
-      <div className="w-full max-w-sm rounded-xl bg-slate-800 p-6 shadow-lg">
-        <div className="mb-6 flex items-center gap-2">
-          <GraduationCap className="h-6 w-6 text-indigo-400" />
-          <h1 className="text-xl font-semibold">Create your account</h1>
-        </div>
-
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-          <FormField
-            label="Full name"
-            id="fullName"
-            autoComplete="name"
-            value={form.fullName}
-            onChange={handleChange}
-            error={fieldErrors.fullName}
-            required
-          />
-          <FormField
-            label="Email"
-            id="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={handleChange}
-            error={fieldErrors.email}
-            required
-          />
-          <FormField
-            label="Password"
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={handleChange}
-            error={fieldErrors.password}
-            required
-          />
-          <FormField
-            label="Confirm password"
-            id="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            error={fieldErrors.confirmPassword}
-            required
-          />
-
-          <div>
-            <label htmlFor="role" className="mb-1 block text-sm font-medium text-slate-300">
-              I am a
-            </label>
-            <select
-              id="role"
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-            >
-              <option value={ROLES.STUDENT}>Student</option>
-              <option value={ROLES.INSTRUCTOR}>Instructor</option>
-            </select>
-          </div>
-
-          {form.role === ROLES.INSTRUCTOR && (
-            <FormField
-              label="Instructor invite code"
-              id="inviteCode"
-              value={form.inviteCode}
-              onChange={handleChange}
-              error={fieldErrors.inviteCode}
-              required
-            />
-          )}
-
-          {error && (
-            <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-medium hover:bg-indigo-500 disabled:opacity-60"
-          >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? 'Creating account…' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-slate-400">
+    <AuthLayout
+      title="Create your account"
+      footer={
+        <p className="text-center text-sm text-text-muted">
           Already registered?{' '}
-          <Link to="/login" className="text-indigo-400 hover:underline">
+          <Link to="/login" className="text-brand-accent hover:underline">
             Sign in
           </Link>
         </p>
-      </div>
-    </div>
+      }
+    >
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+        <FormField
+          label="Full name"
+          id="fullName"
+          autoComplete="name"
+          value={form.fullName}
+          onChange={handleChange}
+          error={fieldErrors.fullName}
+          required
+        />
+        <FormField
+          label="Email"
+          id="email"
+          type="email"
+          autoComplete="email"
+          value={form.email}
+          onChange={handleChange}
+          error={fieldErrors.email}
+          required
+        />
+        <FormField
+          label="Password"
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          value={form.password}
+          onChange={handleChange}
+          error={fieldErrors.password}
+          required
+        />
+        <FormField
+          label="Confirm password"
+          id="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          value={form.confirmPassword}
+          onChange={handleChange}
+          error={fieldErrors.confirmPassword}
+          required
+        />
+
+        <SelectField label="I am a" id="role" value={form.role} onChange={handleChange}>
+          <option value={ROLES.STUDENT}>Student</option>
+          <option value={ROLES.INSTRUCTOR}>Instructor</option>
+        </SelectField>
+
+        {form.role === ROLES.INSTRUCTOR && (
+          <FormField
+            label="Instructor invite code"
+            id="inviteCode"
+            value={form.inviteCode}
+            onChange={handleChange}
+            error={fieldErrors.inviteCode}
+            required
+          />
+        )}
+
+        {error && (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" loading={submitting} fullWidth>
+          {submitting ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

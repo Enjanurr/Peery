@@ -1,7 +1,8 @@
-import { Loader2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getGradeErrorMessage } from '../utils/gradeErrors.ts';
 import { formatPercentExact } from '../utils/grades.ts';
+import Button from './Button.tsx';
+import TextareaField from './TextareaField.tsx';
 
 export const REASON_MIN = 10;
 export const REASON_MAX = 1000;
@@ -43,7 +44,9 @@ export default function OverrideDialog({
   }, [onClose, submitting]);
 
   const trimmedReason = reason.trim();
-  const reasonOk = trimmedReason.length >= REASON_MIN && reason.length <= REASON_MAX;
+  // Count Unicode code points to mirror backend GradeService.cleanReason / Postgres char_length().
+  const reasonCodePoints = [...trimmedReason].length;
+  const reasonOk = reasonCodePoints >= REASON_MIN && reasonCodePoints <= REASON_MAX;
   const parsedPercent = Number(percent);
   const percentOk =
     mode === 'revoke' ||
@@ -76,14 +79,14 @@ export default function OverrideDialog({
         aria-modal="true"
         aria-labelledby="override-title"
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-md space-y-4 rounded-xl bg-slate-800 p-5 shadow-xl"
+        className="w-full max-w-md space-y-4 rounded-[var(--radius-card)] bg-surface-card p-5 shadow-xl"
         noValidate
       >
         <div>
           <h2 id="override-title" className="text-lg font-semibold">
             {mode === 'set' ? 'Override grade' : 'Revoke override'}: {studentName}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-text-muted">
             Peer-evaluation score: {formatPercentExact(computedPercent)}
             {currentOverride !== null && <> · Current override: {formatPercentExact(currentOverride)}</>}
           </p>
@@ -91,7 +94,7 @@ export default function OverrideDialog({
 
         {mode === 'set' && (
           <div>
-            <label htmlFor="override-percent" className="mb-1 block text-sm font-medium text-slate-200">
+            <label htmlFor="override-percent" className="mb-1 block text-sm font-medium text-text-secondary">
               Final grade (%)
             </label>
             <input
@@ -100,7 +103,7 @@ export default function OverrideDialog({
               value={percent}
               onChange={(e) => setPercent(e.target.value)}
               autoFocus
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="w-full rounded-[var(--radius-control)] border border-border-subtle bg-surface-base px-3 py-2 text-text-primary focus:border-brand-hover focus:outline-none focus:ring-2 focus:ring-brand-hover/40"
             />
             {!percentOk && (
               <p className="mt-1 text-xs text-rose-400">Enter a number from 0 to 100 with at most 2 decimals.</p>
@@ -108,55 +111,43 @@ export default function OverrideDialog({
           </div>
         )}
 
-        <div>
-          <label htmlFor="override-reason" className="mb-1 block text-sm font-medium text-slate-200">
-            Reason <span className="font-normal text-slate-400">(required, kept in the audit history)</span>
-          </label>
-          <textarea
-            id="override-reason"
-            rows={4}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            autoFocus={mode === 'revoke'}
-            placeholder="Explain why this grade is being changed"
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-          />
-          <p
-            className={`mt-1 text-right text-xs ${
-              reasonOk || reason.length === 0 ? 'text-slate-400' : 'text-rose-400'
-            }`}
-          >
-            {trimmedReason.length}/{REASON_MIN} minimum · {reason.length}/{REASON_MAX}
-          </p>
-        </div>
+        <TextareaField
+          id="override-reason"
+          label="Reason"
+          labelHint="(required, kept in the audit history)"
+          rows={4}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          autoFocus={mode === 'revoke'}
+          placeholder="Explain why this grade is being changed"
+          footer={
+            <p
+              className={`mt-1 text-right text-xs ${
+                reasonOk || reason.length === 0 ? 'text-text-muted' : 'text-rose-400'
+              }`}
+            >
+              {reasonCodePoints}/{REASON_MIN} minimum · {reasonCodePoints}/{REASON_MAX}
+            </p>
+          }
+        />
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-text-muted">
           Students never see this reason. They only see that their grade was adjusted.
         </p>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
             {error}
           </p>
         )}
 
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600 disabled:opacity-50"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={submitting}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          </Button>
+          <Button type="submit" size="sm" disabled={!canSubmit} loading={submitting}>
             {mode === 'set' ? 'Save override' : 'Revoke override'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

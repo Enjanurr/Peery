@@ -1,7 +1,8 @@
-import { GraduationCap, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../api/profileApi.ts';
+import AuthLayout from '../components/AuthLayout.tsx';
+import Button from '../components/Button.tsx';
 import FormField from '../components/FormField.tsx';
 import { getProfileErrorMessage, isInvalidResetToken, passwordProblem } from '../utils/profileErrors.ts';
 
@@ -42,87 +43,76 @@ export default function ResetPasswordPage() {
     }
   };
 
-  const shell = (content: React.ReactNode) => (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4">
-      <div className="w-full max-w-sm rounded-xl bg-slate-800 p-6 shadow-lg">
-        <div className="mb-6 flex items-center gap-2">
-          <GraduationCap className="h-6 w-6 text-indigo-400" />
-          <h1 className="text-xl font-semibold">Choose a new password</h1>
-        </div>
-        {content}
-      </div>
-    </div>
-  );
-
   if (!token) {
-    return shell(
-      <div className="space-y-4">
-        <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          This reset link is missing its token. Open the link from your email again, or request a new one.
-        </p>
-        <Link to="/forgot-password" className="inline-block text-sm text-indigo-400 hover:underline">
-          Request a new link
-        </Link>
-      </div>,
+    return (
+      <AuthLayout title="Choose a new password">
+        <div className="space-y-4">
+          <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            This reset link is missing its token. Open the link from your email again, or request a new one.
+          </p>
+          <Link to="/forgot-password" className="inline-block text-sm text-brand-accent hover:underline">
+            Request a new link
+          </Link>
+        </div>
+      </AuthLayout>
     );
   }
 
   if (done) {
-    return shell(
-      <div className="space-y-4">
-        <p role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-          Your password has been changed.
-        </p>
-        <Link
-          to="/login"
-          className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500"
-        >
-          Sign in
-        </Link>
-      </div>,
+    return (
+      <AuthLayout title="Choose a new password">
+        <div className="space-y-4">
+          <p role="status" className="rounded-[var(--radius-control)] bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+            Your password has been changed.
+          </p>
+          <Link
+            to="/login"
+            className="inline-block rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
+          >
+            Sign in
+          </Link>
+        </div>
+      </AuthLayout>
     );
   }
 
-  return shell(
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-      <FormField
-        label="New password"
-        id="reset-new"
-        type="password"
-        autoComplete="new-password"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        required
-      />
-      <FormField
-        label="Confirm new password"
-        id="reset-confirm"
-        type="password"
-        autoComplete="new-password"
-        value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
-        required
-      />
+  return (
+    <AuthLayout title="Choose a new password">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+        <FormField
+          label="New password"
+          id="reset-new"
+          type="password"
+          autoComplete="new-password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          required
+        />
+        <FormField
+          label="Confirm new password"
+          id="reset-confirm"
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error}
-        </p>
-      )}
-      {linkDead && (
-        <Link to="/forgot-password" className="inline-block text-sm text-indigo-400 hover:underline">
-          Request a new link
-        </Link>
-      )}
+        {error && (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            {error}
+          </p>
+        )}
+        {linkDead && (
+          <Link to="/forgot-password" className="inline-block text-sm text-brand-accent hover:underline">
+            Request a new link
+          </Link>
+        )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-medium hover:bg-indigo-500 disabled:opacity-60"
-      >
-        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-        {submitting ? 'Saving…' : 'Set new password'}
-      </button>
-    </form>,
+        <Button type="submit" loading={submitting} fullWidth>
+          {submitting ? 'Saving…' : 'Set new password'}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

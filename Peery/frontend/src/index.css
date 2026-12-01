@@ -1,7 +1,37 @@
 @import "tailwindcss";
 
+@theme {
+  /* Surfaces */
+  --color-surface-base: #0f172a;
+  --color-surface-card: #1e293b;
+  --color-surface-elevated: #334155;
+
+  /* Borders */
+  --color-border-subtle: #334155;
+  --color-border-muted: #1e293b;
+
+  /* Typography */
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+
+  /* Brand & Accents */
+  --color-brand: #4f46e5;
+  --color-brand-hover: #6366f1;
+  --color-brand-accent: #818cf8;
+
+  /* Semantic Status */
+  --color-status-success: #10b981;
+  --color-status-warning: #fbbf24;
+  --color-status-danger: #f43f5e;
+
+  /* Radii */
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
 @layer base {
   body {
-    @apply bg-slate-900 text-slate-100 antialiased;
+    @apply bg-surface-base text-text-primary antialiased;
   }
 }
