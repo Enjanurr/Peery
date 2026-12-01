@@ -8,6 +8,7 @@ import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { TeamResults } from '../../types/results.ts';
 import { formatDateTime } from '../../utils/dates.ts';
+import { parsePositiveIntParam } from '../../utils/params.ts';
 import { formatPercent, formatScore } from '../../utils/scores.ts';
 
 function TeamSection({ team }: { team: TeamResults }) {
@@ -60,11 +61,13 @@ function TeamSection({ team }: { team: TeamResults }) {
 
 export default function InstructorResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const id = Number(projectId);
+  const id = parsePositiveIntParam(projectId);
 
-  const { data, loading, error, reload } = useAsyncData(() => getProjectResults(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => getProjectResults(id!), [id], {
+    enabled: id !== null,
+  });
 
-  if (Number.isNaN(id)) {
+  if (id === null) {
     return <Navigate to="/instructor/projects" replace />;
   }
 

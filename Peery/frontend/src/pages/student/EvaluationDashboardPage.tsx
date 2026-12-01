@@ -6,17 +6,19 @@ import ErrorAlert from '../../components/ErrorAlert.tsx';
 import TeammateCard from '../../components/TeammateCard.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
+import { parsePositiveIntParam } from '../../utils/params.ts';
 
 export default function EvaluationDashboardPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const id = Number(projectId);
+  const id = parsePositiveIntParam(projectId);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => Promise.all([getEvaluationWindow(id), getPendingEvaluations(id)]),
+    () => Promise.all([getEvaluationWindow(id!), getPendingEvaluations(id!)]),
     [id],
+    { enabled: id !== null },
   );
 
-  if (Number.isNaN(id)) {
+  if (id === null) {
     return <Navigate to="/student/projects" replace />;
   }
 

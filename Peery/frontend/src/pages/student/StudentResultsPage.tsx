@@ -13,6 +13,7 @@ import type { StudentGrade } from '../../types/grades.ts';
 import type { StudentResultSummaryDTO } from '../../types/results.ts';
 import { formatDateTime } from '../../utils/dates.ts';
 import { formatPercentExact } from '../../utils/grades.ts';
+import { parsePositiveIntParam } from '../../utils/params.ts';
 import { isResultsLocked } from '../../utils/resultsErrors.ts';
 import { formatPercent, formatScore } from '../../utils/scores.ts';
 
@@ -42,11 +43,13 @@ function lockedMessage(evalWindow: EvaluationWindow): string {
 
 export default function StudentResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const id = Number(projectId);
+  const id = parsePositiveIntParam(projectId);
 
-  const { data, loading, error, reload } = useAsyncData(() => loadResults(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => loadResults(id!), [id], {
+    enabled: id !== null,
+  });
 
-  if (Number.isNaN(id)) {
+  if (id === null) {
     return <Navigate to="/student/projects" replace />;
   }
 

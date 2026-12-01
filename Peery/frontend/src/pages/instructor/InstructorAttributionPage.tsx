@@ -8,6 +8,7 @@ import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { AttributedEvaluation, AttributionResponse } from '../../types/grades.ts';
 import { formatDateTime } from '../../utils/dates.ts';
 import { isAttributionLocked } from '../../utils/gradeErrors.ts';
+import { parsePositiveIntParam } from '../../utils/params.ts';
 
 type LoadState = { kind: 'ready'; attribution: AttributionResponse } | { kind: 'locked' };
 
@@ -53,12 +54,14 @@ function EvaluationCard({ evaluation }: { evaluation: AttributedEvaluation }) {
 
 export default function InstructorAttributionPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const id = Number(projectId);
+  const id = parsePositiveIntParam(projectId);
 
-  const { data, loading, error, reload } = useAsyncData(() => loadAttribution(id), [id]);
+  const { data, loading, error, reload } = useAsyncData(() => loadAttribution(id!), [id], {
+    enabled: id !== null,
+  });
   const [filter, setFilter] = useState<string>('');
 
-  if (Number.isNaN(id)) {
+  if (id === null) {
     return <Navigate to="/instructor/projects" replace />;
   }
 
