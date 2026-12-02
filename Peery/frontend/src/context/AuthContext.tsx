@@ -22,6 +22,7 @@ export interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
   retrySession: () => void;
+  refreshUser: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -118,6 +119,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setRestoreAttempt((n) => n + 1);
   }, []);
 
+  const refreshUser = useCallback(async (): Promise<void> => {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const me = await authApi.getMe();
+    setUser(me);
+    setSessionError('');
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -128,8 +136,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       register,
       logout,
       retrySession,
+      refreshUser,
     }),
-    [user, loading, sessionError, login, register, logout, retrySession],
+    [user, loading, sessionError, login, register, logout, retrySession, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
