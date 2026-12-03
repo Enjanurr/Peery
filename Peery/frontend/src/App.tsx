@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ProtectedRoute from './components/ProtectedRoute.tsx';
+import ProtectedRoute, { SessionRecoveryView } from './components/ProtectedRoute.tsx';
 import { useAuth } from './hooks/useAuth.ts';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import InstructorDashboard from './pages/instructor/InstructorDashboard.tsx';
@@ -20,8 +20,11 @@ import StudentResultsPage from './pages/student/StudentResultsPage.tsx';
 import { ROLES, homePathFor } from './utils/roles.ts';
 
 function RootRedirect() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionError, retrySession, logout } = useAuth();
   if (loading) return null;
+  if (!user && sessionError) {
+    return <SessionRecoveryView message={sessionError} onRetry={retrySession} onSignOut={logout} />;
+  }
   return <Navigate to={user ? homePathFor(user.role) : '/login'} replace />;
 }
 

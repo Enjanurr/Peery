@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import axios from 'axios';
 import {
   createContext,
   useCallback,
@@ -10,14 +11,18 @@ import {
 import * as authApi from '../api/authApi.ts';
 import { LOGOUT_EVENT, TOKEN_KEY } from '../api/axiosClient.ts';
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types/auth.ts';
+import { parseApiError } from '../utils/errors.ts';
 
 export interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  sessionError: string;
   isAuthenticated: boolean;
   login: (credentials: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
+  retrySession: () => void;
+  refreshUser: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -30,8 +35,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   // If a token exists we must confirm it with the backend before rendering guarded routes.
   const [loading, setLoading] = useState<boolean>(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [sessionError, setSessionError] = useState<string>('');
+  const [restoreAttempt, setRestoreAttempt] = useState<number>(0);
 
-  // Restore the session on first load.
+  // Restore the session on first load (and on explicit retry).
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return undefined;
 
@@ -39,9 +46,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
     authApi
       .getMe()
       .then((me) => {
-        if (!cancelled) setUser(me);
+        if (!cancelled) {
+          setUser(me);
+          setSessionError('');
+        }
       })
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        // Only discard the stored JWT when the server explicitly rejects it as 401.
+        // Transient network / 5xx outages keep the token intact so the user can retry.
+        if (axios.isAxiosError(err) && err.response?.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          setUser(null);
+          setSessionError('');
+        } else {
+          setSessionError(parseApiError(err).message);
+        }
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -49,11 +70,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [restoreAttempt]);
 
   // The axios interceptor fires this when a protected call returns 401.
   useEffect(() => {
-    const handleForcedLogout = () => setUser(null);
+    const handleForcedLogout = () => {
+      setUser(null);
+      setSessionError('');
+    };
     window.addEventListener(LOGOUT_EVENT, handleForcedLogout);
     return () => window.removeEventListener(LOGOUT_EVENT, handleForcedLogout);
   }, []);
@@ -61,6 +85,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const startSession = useCallback(({ token, user: sessionUser }: AuthResponse): User => {
     localStorage.setItem(TOKEN_KEY, token);
     setUser(sessionUser);
+    setSessionError('');
+    setLoading(false);
     return sessionUser;
   }, []);
 
@@ -79,11 +105,40 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback((): void => {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+    setSessionError('');
+  }, []);
+
+  const retrySession = useCallback((): void => {
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      setLoading(false);
+      setSessionError('');
+      return;
+    }
+    setLoading(true);
+    setSessionError('');
+    setRestoreAttempt((n) => n + 1);
+  }, []);
+
+  const refreshUser = useCallback(async (): Promise<void> => {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const me = await authApi.getMe();
+    setUser(me);
+    setSessionError('');
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, isAuthenticated: Boolean(user), login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({
+      user,
+      loading,
+      sessionError,
+      isAuthenticated: Boolean(user),
+      login,
+      register,
+      logout,
+      retrySession,
+      refreshUser,
+    }),
+    [user, loading, sessionError, login, register, logout, retrySession, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

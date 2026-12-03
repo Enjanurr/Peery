@@ -1,5 +1,6 @@
-import { Loader2 } from 'lucide-react';
-import { useEvaluationForm, COMMENT_MAX } from '../hooks/useEvaluationForm.ts';
+import { AlertCircle } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { COMMENT_MAX, useEvaluationForm } from '../hooks/useEvaluationForm.ts';
 import type {
   Criterion,
   Evaluation,
@@ -7,7 +8,11 @@ import type {
   EvaluationWindow,
 } from '../types/evaluation.ts';
 import { formatDateTime } from '../utils/dates.ts';
+import Button from './Button.tsx';
+import Card from './Card.tsx';
+import ConfirmDialog from './ConfirmDialog.tsx';
 import RatingInput from './RatingInput.tsx';
+import TextareaField from './TextareaField.tsx';
 
 interface EvaluationFormProps {
   evaluateeName: string;
@@ -15,6 +20,7 @@ interface EvaluationFormProps {
   initial: Evaluation | null;
   evalWindow: EvaluationWindow;
   onSubmit: (values: EvaluationFormValues) => Promise<void>;
+  header?: ReactNode;
 }
 
 export default function EvaluationForm({
@@ -23,8 +29,11 @@ export default function EvaluationForm({
   initial,
   evalWindow,
   onSubmit,
+  header,
 }: EvaluationFormProps) {
   const locked = evalWindow.state !== 'OPEN';
+  const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+  const [attempted, setAttempted] = useState<boolean>(false);
   const {
     scores,
     setScore,
@@ -38,77 +47,142 @@ export default function EvaluationForm({
     submit,
   } = useEvaluationForm({ criteria, initial, disabled: locked, onSubmit });
 
-  const handleConfirm = (): void => {
-    if (!canSubmit) return;
-    const confirmed = window.confirm(
-      `${initial ? 'Save changes to' : 'Submit'} your evaluation of ${evaluateeName}? ` +
-        `You can edit it until ${formatDateTime(evalWindow.evalEndDate)}.`,
-    );
-    if (confirmed) void submit();
+  const handleConfirmedSubmit = async (): Promise<void> => {
+    setConfirmOpen(false);
+    await submit();
   };
 
+  const hasClientIssues = !locked && attempted && (missing.length > 0 || commentTooLong);
+  const allOneToFive =
+    criteria.length > 0 && criteria.every((c) => c.minScore === 1 && c.maxScore === 5);
+
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleConfirm();
-      }}
-      className="space-y-6 rounded-xl bg-slate-800 p-5"
-      noValidate
-    >
-      {criteria.map((criterion) => (
-        <RatingInput
-          key={criterion.id}
-          label={criterion.name}
-          description={criterion.description}
-          min={criterion.minScore}
-          max={criterion.maxScore}
-          value={scores[criterion.id] ?? null}
-          disabled={locked || submitting}
-          onChange={(value) => setScore(criterion.id, value)}
-        />
-      ))}
-
-      <div>
-        <label htmlFor="comment" className="mb-1 block text-sm font-medium text-slate-200">
-          Comments <span className="font-normal text-slate-400">(optional)</span>
-        </label>
-        <textarea
-          id="comment"
-          rows={4}
-          value={comment}
-          readOnly={locked}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="Anything specific you'd like to say about their contribution?"
-          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 read-only:opacity-70"
-        />
-        <p className={`mt-1 text-right text-xs ${commentTooLong ? 'text-rose-400' : 'text-slate-400'}`}>
-          {comment.length}/{COMMENT_MAX}
-        </p>
-      </div>
-
-      {!locked && missing.length > 0 && (
-        <p className="text-sm text-slate-400">
-          {missing.length} {missing.length === 1 ? 'criterion still needs' : 'criteria still need'} a rating.
-        </p>
+    <>
+      {hasClientIssues && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-status-danger/30 bg-status-danger-soft px-4 py-3.5 text-sm text-status-danger-ink"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">Your evaluation couldn't be submitted</p>
+            <p className="text-[13px]">
+              {missing.length > 0
+                ? `Complete the ${missing.length} missing ${missing.length === 1 ? 'rating' : 'ratings'} below, then submit again.`
+                : `Keep your comment within ${COMMENT_MAX.toLocaleString()} characters before submitting.`}
+            </p>
+          </div>
+        </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-status-danger/30 bg-status-danger-soft px-4 py-3.5 text-sm text-status-danger-ink"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>{error}</p>
+        </div>
       )}
 
-      {!locked && (
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-medium hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+      <Card padding="md">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (locked || submitting) return;
+            if (!canSubmit) {
+              setAttempted(true);
+              return;
+            }
+            setConfirmOpen(true);
+          }}
+          className="space-y-6"
+          noValidate
         >
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {initial ? 'Save changes' : 'Submit evaluation'}
-        </button>
-      )}
-    </form>
+          {header}
+
+          {allOneToFive && (
+            <p className="text-[13px] text-text-muted">
+              Rate {evaluateeName}&apos;s work on this project. 1 = Needs improvement, 3 = Meets
+              expectations, 5 = Excellent.
+            </p>
+          )}
+
+          <div className="space-y-5">
+            {criteria.map((criterion) => {
+              const missingCriterion = !locked && attempted && scores[criterion.id] === undefined;
+              return (
+                <RatingInput
+                  key={criterion.id}
+                  label={criterion.name}
+                  description={criterion.description}
+                  min={criterion.minScore}
+                  max={criterion.maxScore}
+                  value={scores[criterion.id] ?? null}
+                  disabled={locked || submitting}
+                  error={missingCriterion ? 'Select a rating for this criterion.' : undefined}
+                  onChange={(value) => setScore(criterion.id, value)}
+                />
+              );
+            })}
+          </div>
+
+          <TextareaField
+            id="comment"
+            label="Comment"
+            labelHint="(optional)"
+            rows={4}
+            value={comment}
+            readOnly={locked}
+            error={
+              commentTooLong
+                ? `Comment must be ${COMMENT_MAX.toLocaleString()} characters or fewer.`
+                : undefined
+            }
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Share specific examples of how they contributed or what could improve teamwork."
+            footer={
+              <p
+                className={`mt-1.5 text-xs tabular-nums ${
+                  commentTooLong ? 'font-medium text-status-danger-ink' : 'text-text-muted'
+                }`}
+              >
+                {comment.length.toLocaleString()} / {COMMENT_MAX.toLocaleString()} characters
+              </p>
+            }
+          />
+
+          <div className="space-y-4 border-t border-border-muted pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+              <span>Your identity is hidden from teammates.</span>
+              {!locked && missing.length > 0 && (
+                <span className="font-medium text-text-primary">
+                  {missing.length}{' '}
+                  {missing.length === 1 ? 'criterion still needs' : 'criteria still need'} a rating
+                </span>
+              )}
+            </div>
+
+            {!locked && (
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <Button type="submit" loading={submitting} fullWidth className="sm:w-auto sm:min-w-[180px]">
+                  {initial ? 'Save changes' : 'Submit evaluation'}
+                </Button>
+              </div>
+            )}
+          </div>
+        </form>
+      </Card>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={initial ? 'Save evaluation changes?' : 'Submit evaluation?'}
+        message={`${initial ? 'Save changes to' : 'Submit'} your evaluation of ${evaluateeName}? You can edit it until ${formatDateTime(evalWindow.evalEndDate)}.`}
+        confirmLabel={initial ? 'Save changes' : 'Submit evaluation'}
+        busy={submitting}
+        onConfirm={() => void handleConfirmedSubmit()}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
   );
 }

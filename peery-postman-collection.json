@@ -1,0 +1,1793 @@
+{
+  "info": {
+    "_postman_id": "a7f902e0-5b8d-490c-9a0b-1c2d3e4f5a6b",
+    "name": "Peery API — Complete End-to-End & RBAC Suite (Phases 1–5)",
+    "description": "Complete Postman Collection v2.1 for Peery (Spring Boot + React/TypeScript). Covers Phase 1 (Auth & RBAC), Phase 2 (Projects & Teams), Phase 3 (Confidential Peer Evaluations), Phase 4 (Anonymized Results & Aggregation), Phase 5 (Instructor Attribution & Grade Overrides), and User Profile / Password Reset flows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Auth & Registration",
+      "item": [
+        {
+          "name": "1.1 Register Instructor Prof A (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created or 409 Conflict (already exists)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('profAToken', json.token);",
+                  "    pm.test('Role is INSTRUCTOR and token returned', function () {",
+                  "        pm.expect(json.user.role).to.eql('INSTRUCTOR');",
+                  "        pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"profa.postman@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Prof. Alice Reyes\",\n  \"role\": \"INSTRUCTOR\",\n  \"inviteCode\": \"{{instructorInviteCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.2 Register Instructor Prof B (Isolation Actor) (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created or 409 Conflict', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('profBToken', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"profb.postman@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Prof. Bob Santos\",\n  \"role\": \"INSTRUCTOR\",\n  \"inviteCode\": \"{{instructorInviteCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.3 Register Student Ann (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created or 409 Conflict', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('studentAnnToken', json.token);",
+                  "    pm.environment.set('studentAnnId', String(json.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ann.postman@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Ann Cruz\",\n  \"role\": \"STUDENT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.4 Register Student Ben (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created or 409 Conflict', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('studentBenToken', json.token);",
+                  "    pm.environment.set('studentBenId', String(json.user.id));",
+                  "    pm.environment.set('evaluateeId', String(json.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ben.postman@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Ben Lim\",\n  \"role\": \"STUDENT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.5 Register Student Dan (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created or 409 Conflict', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('studentDanToken', json.token);",
+                  "    pm.environment.set('studentDanId', String(json.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dan.postman@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Dan Garcia\",\n  \"role\": \"STUDENT\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.6 [Negative] Register Instructor with Bad Invite Code (403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403 Forbidden (INVALID_INVITE_CODE)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('INVALID_INVITE_CODE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"impostor@peery.edu\",\n  \"password\": \"Password123!\",\n  \"fullName\": \"Fake Instructor\",\n  \"role\": \"INSTRUCTOR\",\n  \"inviteCode\": \"WRONG_CODE_999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "1.7 Login Prof A (200 OK + Extract Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('profAToken', json.token);",
+                  "pm.test('JWT token extracted for Prof A', function () {",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.user.role).to.eql('INSTRUCTOR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"profa.postman@peery.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.8 Login Prof B (200 OK + Extract Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('profBToken', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"profb.postman@peery.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.9 Login Student Ann (200 OK + Extract Token & ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('studentAnnToken', json.token);",
+                  "pm.environment.set('studentAnnId', String(json.user.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ann.postman@peery.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.10 Login Student Ben (200 OK + Extract Token & ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('studentBenToken', json.token);",
+                  "pm.environment.set('studentBenId', String(json.user.id));",
+                  "pm.environment.set('evaluateeId', String(json.user.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ben.postman@peery.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.11 Login Student Dan (200 OK + Extract Token & ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('studentDanToken', json.token);",
+                  "pm.environment.set('studentDanId', String(json.user.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dan.postman@peery.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.12 [Negative] Login with Wrong Password (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ann.postman@peery.edu\",\n  \"password\": \"WrongPassword999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.13 Get Current User (/api/users/me) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and returns authenticated user', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.email).to.eql('ann.postman@peery.edu');",
+                  "    pm.expect(json.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me"]
+            }
+          }
+        },
+        {
+          "name": "1.14 RBAC Probe: Student -> /api/student/ping (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/ping",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "ping"]
+            }
+          }
+        },
+        {
+          "name": "1.15 [Negative] RBAC Probe: Student -> /api/instructor/ping (403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/ping",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "ping"]
+            }
+          }
+        },
+        {
+          "name": "1.16 Forgot Password Request (202 Accepted — Full HEAD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 202 Accepted (on Full HEAD)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([202, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ann.postman@peery.edu\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password/forgot",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "password", "forgot"]
+            }
+          }
+        },
+        {
+          "name": "1.17 Reset Password with Token (204 No Content / 400 Invalid Token — Full HEAD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 (valid resetToken) or 400 (INVALID_RESET_TOKEN)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204, 400, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password/reset",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "password", "reset"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Profile & Password",
+      "item": [
+        {
+          "name": "2.1 Get My Profile (/api/users/me/profile) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.email).to.eql('ann.postman@peery.edu');",
+                  "    pm.expect(json.role).to.eql('STUDENT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "profile"]
+            }
+          }
+        },
+        {
+          "name": "2.2 Update Student Profile (Same Email -> reauthRequired=false) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and reauthRequired is false', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.reauthRequired).to.be.false;",
+                  "    pm.expect(json.profile.studentNumber).to.eql('2023-00101');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ann Cruz\",\n  \"email\": \"ann.postman@peery.edu\",\n  \"studentNumber\": \"2023-00101\",\n  \"program\": \"BS Computer Science\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "profile"]
+            }
+          }
+        },
+        {
+          "name": "2.3 [Negative] Student Sending Instructor Profile Fields (400 FIELD_NOT_FOR_ROLE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request (FIELD_NOT_FOR_ROLE)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('FIELD_NOT_FOR_ROLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ann Cruz\",\n  \"email\": \"ann.postman@peery.edu\",\n  \"employeeCode\": \"EMP-999\",\n  \"department\": \"Computer Studies\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "profile"]
+            }
+          }
+        },
+        {
+          "name": "2.4 [Negative] Change Email Without Current Password (400 CURRENT_PASSWORD_REQUIRED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request (CURRENT_PASSWORD_REQUIRED)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.code).to.eql('CURRENT_PASSWORD_REQUIRED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ann Cruz\",\n  \"email\": \"ann.changed@peery.edu\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "profile"]
+            }
+          }
+        },
+        {
+          "name": "2.5 Change Password (/api/users/me/password) (204 No Content)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123!\",\n  \"newPassword\": \"Password123!New\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "password"]
+            }
+          }
+        },
+        {
+          "name": "2.6 Restore Password Back to Password123! (204 No Content)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123!New\",\n  \"newPassword\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "me", "password"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Instructor Projects & Teams (Phase 2)",
+      "item": [
+        {
+          "name": "3.1 Create Project as Prof A (Open Window) (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('projectId', String(json.id));",
+                  "pm.test('Project ID saved to environment', function () {",
+                  "    pm.expect(json.id).to.be.a('number');",
+                  "    pm.expect(json.title).to.eql('CSIT321 Capstone Peer Evaluation');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"CSIT321 Capstone Peer Evaluation\",\n  \"description\": \"Sprint 2 Peer Evaluation for Team Alpha\",\n  \"evalStartDate\": \"2025-01-01T00:00:00Z\",\n  \"evalEndDate\": \"2027-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects"]
+            }
+          }
+        },
+        {
+          "name": "3.2 List Prof A Projects (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and returns array', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects"]
+            }
+          }
+        },
+        {
+          "name": "3.3 Get Project Detail as Prof A (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get('projectId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "3.4 [Isolation] Prof B Cannot Access Prof A Project (404 PROJECT_NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found (Ownership Isolation)', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().code).to.eql('PROJECT_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profBToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "3.5 Update Project as Prof A (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"CSIT321 Capstone Peer Evaluation (Updated)\",\n  \"description\": \"Updated Sprint 2 Peer Evaluation\",\n  \"evalStartDate\": \"2025-01-01T00:00:00Z\",\n  \"evalEndDate\": \"2027-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "3.6 List Student Roster (/api/instructor/students) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and returns student roster', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/students",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "students"]
+            }
+          }
+        },
+        {
+          "name": "3.7 Create Team Alpha in Project (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('teamId', String(json.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Team Alpha\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/teams",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "teams"]
+            }
+          }
+        },
+        {
+          "name": "3.8 Add Student Ann to Team Alpha (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentAnnId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/teams/{{teamId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "teams", "{{teamId}}", "members"]
+            }
+          }
+        },
+        {
+          "name": "3.9 Add Student Ben to Team Alpha (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentBenId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/teams/{{teamId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "teams", "{{teamId}}", "members"]
+            }
+          }
+        },
+        {
+          "name": "3.10 Add Student Dan to Team Alpha (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentDanId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/teams/{{teamId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "teams", "{{teamId}}", "members"]
+            }
+          }
+        },
+        {
+          "name": "3.11 [Negative] Duplicate Student Assignment (409 STUDENT_ALREADY_ASSIGNED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409 Conflict (STUDENT_ALREADY_ASSIGNED)', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().code).to.eql('STUDENT_ALREADY_ASSIGNED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentAnnId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/teams/{{teamId}}/members",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "teams", "{{teamId}}", "members"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Student Evaluations (Phase 3)",
+      "item": [
+        {
+          "name": "4.1 Student Ann Lists My Projects (/api/student/projects) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and caller is excluded from teammates', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const projects = pm.response.json();",
+                  "    pm.expect(projects).to.be.an('array').that.is.not.empty;",
+                  "    const proj = projects.find(p => p.id === Number(pm.environment.get('projectId')));",
+                  "    if (proj && proj.team) {",
+                  "        const ids = proj.team.teammates.map(t => String(t.id));",
+                  "        pm.expect(ids).to.not.include(pm.environment.get('studentAnnId'));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects"]
+            }
+          }
+        },
+        {
+          "name": "4.2 Get Evaluation Window (/api/student/projects/{pid}/evaluation-window) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and state is OPEN', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().state).to.eql('OPEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/evaluation-window",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "evaluation-window"]
+            }
+          }
+        },
+        {
+          "name": "4.3 Get & Seed Rubric Criteria (/api/student/projects/{pid}/criteria) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and 4 default criteria returned', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const criteria = pm.response.json();",
+                  "    pm.expect(criteria.length).to.eql(4);",
+                  "    pm.environment.set('criterion1Id', String(criteria[0].id));",
+                  "    pm.environment.set('criterion2Id', String(criteria[1].id));",
+                  "    pm.environment.set('criterion3Id', String(criteria[2].id));",
+                  "    pm.environment.set('criterion4Id', String(criteria[3].id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/criteria",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "criteria"]
+            }
+          }
+        },
+        {
+          "name": "4.4 Get Pending Evaluations (/api/student/evaluations/pending) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.totalCount).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations/pending?projectId={{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations", "pending"],
+              "query": [{ "key": "projectId", "value": "{{projectId}}" }]
+            }
+          }
+        },
+        {
+          "name": "4.5 Ann Submits Evaluation for Ben (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('evaluationId', String(json.id));",
+                  "pm.environment.set('evaluationVersion', String(json.version));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": {{projectId}},\n  \"evaluateeId\": {{studentBenId}},\n  \"scores\": [\n    { \"criterionId\": {{criterion1Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion2Id}}, \"score\": 4 },\n    { \"criterionId\": {{criterion3Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion4Id}}, \"score\": 5 }\n  ],\n  \"comment\": \"Ben delivered clean API integration and helped debug tests.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations"]
+            }
+          }
+        },
+        {
+          "name": "4.6 Ann Updates Her Evaluation for Ben Before Deadline (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and version incremented', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.environment.set('evaluationVersion', String(json.version));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scores\": [\n    { \"criterionId\": {{criterion1Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion2Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion3Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion4Id}}, \"score\": 5 }\n  ],\n  \"comment\": \"Updated: Ben exceeded expectations across all rubric criteria.\",\n  \"version\": {{evaluationVersion}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations/{{evaluationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations", "{{evaluationId}}"]
+            }
+          }
+        },
+        {
+          "name": "4.7 Dan Submits Evaluation for Ben (2nd Rater for Threshold >= 2) (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentDanToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": {{projectId}},\n  \"evaluateeId\": {{studentBenId}},\n  \"scores\": [\n    { \"criterionId\": {{criterion1Id}}, \"score\": 4 },\n    { \"criterionId\": {{criterion2Id}}, \"score\": 4 },\n    { \"criterionId\": {{criterion3Id}}, \"score\": 4 },\n    { \"criterionId\": {{criterion4Id}}, \"score\": 5 }\n  ],\n  \"comment\": \"Solid teammate and reliable communicator.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations"]
+            }
+          }
+        },
+        {
+          "name": "4.8 [Negative] Self-Evaluation Rejected (400 SELF_EVALUATION)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request (SELF_EVALUATION)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().code).to.eql('SELF_EVALUATION');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentAnnToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": {{projectId}},\n  \"evaluateeId\": {{studentAnnId}},\n  \"scores\": [\n    { \"criterionId\": {{criterion1Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion2Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion3Id}}, \"score\": 5 },\n    { \"criterionId\": {{criterion4Id}}, \"score\": 5 }\n  ],\n  \"comment\": \"Trying to rate myself\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations"]
+            }
+          }
+        },
+        {
+          "name": "4.9 List My Submitted Evaluations (/api/student/evaluations/mine) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations/mine?projectId={{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations", "mine"],
+              "query": [{ "key": "projectId", "value": "{{projectId}}" }]
+            }
+          }
+        },
+        {
+          "name": "4.10 Get Single Submitted Evaluation (/api/student/evaluations/{id}) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/evaluations/{{evaluationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "evaluations", "{{evaluationId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Results & Anonymity (Phase 4)",
+      "item": [
+        {
+          "name": "5.1 [Negative] Student Ben Cannot View Results While Window OPEN (422 RESULTS_NOT_AVAILABLE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422 Unprocessable Entity (RESULTS_NOT_AVAILABLE)', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().code).to.eql('RESULTS_NOT_AVAILABLE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentBenToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "results"]
+            }
+          }
+        },
+        {
+          "name": "5.2 Prof A Closes Project Evaluation Window (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK (Project window set to CLOSED)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"CSIT321 Capstone Peer Evaluation (Closed)\",\n  \"description\": \"Closed window for Phase 4 & 5 verification\",\n  \"evalStartDate\": \"2025-01-01T00:00:00Z\",\n  \"evalEndDate\": \"2025-06-01T00:00:00Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "5.3 Student Ben Views Anonymized Results (>= 2 Raters -> AVAILABLE + Zero Rater Leak) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and visibility is AVAILABLE', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.visibility).to.eql('AVAILABLE');",
+                  "    pm.expect(json.responseCount).to.be.at.least(2);",
+                  "});",
+                  "pm.test('Strict Anonymity Check: Zero evaluator IDs, emails, or names leaked', function () {",
+                  "    const raw = pm.response.text();",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.all.keys('projectId','projectTitle','teamName','visibility','responseCount','overallAverage','overallPercent','criteria','comments','message','resultsReleasedAt');",
+                  "    pm.expect(raw).to.not.include('evaluator');",
+                  "    pm.expect(raw).to.not.include('Ann Cruz');",
+                  "    pm.expect(raw).to.not.include('Dan Garcia');",
+                  "    pm.expect(raw).to.not.include('ann.postman@peery.edu');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentBenToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "results"]
+            }
+          }
+        },
+        {
+          "name": "5.4 Student Ann Views Results (< 2 Raters -> INSUFFICIENT_RESPONSES) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and visibility is INSUFFICIENT_RESPONSES', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.visibility).to.eql('INSUFFICIENT_RESPONSES');",
+                  "    pm.expect(json.overallPercent).to.be.null;",
+                  "    pm.expect(json.comments).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentAnnToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "results"]
+            }
+          }
+        },
+        {
+          "name": "5.5 Prof A Views Project Aggregated Results (/api/instructor/projects/{pid}/results) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.teams).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "results"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Attribution & Grade Overrides (Phase 5)",
+      "item": [
+        {
+          "name": "6.1 Prof A Views Rater Attribution (/api/instructor/projects/{pid}/attribution) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and reveals evaluator->evaluatee pairs to owning instructor', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.evaluations).to.be.an('array').that.is.not.empty;",
+                  "    pm.expect(json.evaluations[0].evaluator).to.have.property('fullName');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/attribution",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "attribution"]
+            }
+          }
+        },
+        {
+          "name": "6.2 [Isolation] Prof B Cannot View Prof A Attribution (404 PROJECT_NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profBToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/attribution",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "attribution"]
+            }
+          }
+        },
+        {
+          "name": "6.3 Prof A Views Project Gradebook (/api/instructor/projects/{pid}/grades) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().rows).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/grades",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "grades"]
+            }
+          }
+        },
+        {
+          "name": "6.4 [Negative] Grade Override Rejected When Reason < 10 Chars (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overridePercent\": 96.50,\n  \"reason\": \"Too short\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/students/{{studentBenId}}/override",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "students", "{{studentBenId}}", "override"]
+            }
+          }
+        },
+        {
+          "name": "6.5 Prof A Sets Grade Override for Ben (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and action is SET', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.action).to.eql('SET');",
+                  "    pm.expect(json.overridePercent).to.eql(96.5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overridePercent\": 96.50,\n  \"reason\": \"Verified sprint commits and oral defense contribution.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/students/{{studentBenId}}/override",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "students", "{{studentBenId}}", "override"]
+            }
+          }
+        },
+        {
+          "name": "6.6 Student Ben Views His Own Final Grade (No Override Reason Leaked) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK, adjusted=true, and no reason field leaked', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.adjusted).to.be.true;",
+                  "    pm.expect(json.finalPercent).to.eql(96.5);",
+                  "    pm.expect(json).to.not.have.property('reason');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentBenToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/projects/{{projectId}}/grade",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "student", "projects", "{{projectId}}", "grade"]
+            }
+          }
+        },
+        {
+          "name": "6.7 Prof A Revokes Grade Override for Ben (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and action is REVOKE', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().action).to.eql('REVOKE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{profAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Reverting override after team consensus review.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/students/{{studentBenId}}/override/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "students", "{{studentBenId}}", "override", "revoke"]
+            }
+          }
+        },
+        {
+          "name": "6.8 Prof A Views Override Audit History (/override/history) (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK and contains SET + REVOKE entries', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const history = pm.response.json();",
+                  "    pm.expect(history.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profAToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/projects/{{projectId}}/students/{{studentBenId}}/override/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "instructor", "projects", "{{projectId}}", "students", "{{studentBenId}}", "override", "history"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

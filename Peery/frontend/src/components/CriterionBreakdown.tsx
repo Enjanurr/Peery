@@ -7,8 +7,10 @@ interface CriterionBreakdownProps {
 
 export default function CriterionBreakdown({ criteria }: CriterionBreakdownProps) {
   if (criteria.length === 0) {
-    return <p className="text-sm text-slate-400">No criteria have been scored yet.</p>;
+    return <p className="text-sm text-text-muted">No criteria have been scored yet.</p>;
   }
+
+  const allOneToFive = criteria.every((c) => c.minScore === 1 && c.maxScore === 5);
 
   return (
     <div className="space-y-4">
@@ -17,10 +19,12 @@ export default function CriterionBreakdown({ criteria }: CriterionBreakdownProps
           key={criterion.criterionId}
           label={criterion.criterionName}
           average={criterion.average}
-          min={criterion.minScore}
           max={criterion.maxScore}
         />
       ))}
+      {allOneToFive && (
+        <p className="pt-1 text-xs text-text-muted">1 = Needs improvement · 5 = Excellent</p>
+      )}
     </div>
   );
 }
