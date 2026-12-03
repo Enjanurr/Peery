@@ -1,3 +1,4 @@
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { forgotPassword } from '../api/profileApi.ts';
@@ -33,34 +34,51 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthLayout title="Reset your password">
-      {message ? (
-        <div className="space-y-4">
-          <p role="status" className="rounded-[var(--radius-control)] bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-            {message}
-          </p>
-          <p className="text-sm text-text-muted">The link works once and expires in 30 minutes.</p>
-          <Link to="/login" className="inline-block text-sm text-brand-accent hover:underline">
+    <AuthLayout
+      eyebrow="ACCOUNT RECOVERY"
+      title="Reset your password."
+      subtitle="Enter the email you registered with and we'll send you a link to choose a new password."
+      footer={
+        <p className="text-center text-sm text-text-muted">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 font-medium text-brand hover:text-brand-hover hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to sign in
           </Link>
+        </p>
+      }
+    >
+      {message ? (
+        <div className="space-y-4">
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-status-success/30 bg-status-success-soft px-3.5 py-3 text-sm text-status-success-ink"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{message}</span>
+          </div>
+          <p className="text-sm text-text-muted">The link works once and expires in 30 minutes.</p>
         </div>
       ) : (
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-          <p className="text-sm text-text-muted">
-            Enter the email you registered with and we'll send you a link to choose a new password.
-          </p>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5" noValidate>
           <FormField
-            label="Email"
+            label="University email"
             id="forgot-email"
             type="email"
             autoComplete="email"
+            placeholder="you@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
 
           {error && (
-            <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            <p
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-status-danger/30 bg-status-danger-soft px-3.5 py-2.5 text-sm text-status-danger-ink"
+            >
               {error}
             </p>
           )}
@@ -68,12 +86,6 @@ export default function ForgotPasswordPage() {
           <Button type="submit" loading={submitting} fullWidth>
             {submitting ? 'Sending…' : 'Send reset link'}
           </Button>
-
-          <p className="text-center text-sm text-text-muted">
-            <Link to="/login" className="text-brand-accent hover:underline">
-              Back to sign in
-            </Link>
-          </p>
         </form>
       )}
     </AuthLayout>

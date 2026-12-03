@@ -14,6 +14,13 @@ interface TeamPanelProps {
   onDeleteTeam: (teamId: number) => void;
 }
 
+function initialsOf(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function TeamPanel({
   team,
   availableStudents,
@@ -30,51 +37,62 @@ export default function TeamPanel({
     setSelected('');
   };
 
+  const count = team.members.length;
+
   return (
-    <Card as="section" padding="sm">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate font-semibold">
-          {team.name}{' '}
-          <span className="text-sm font-normal text-text-muted">({team.members.length} members)</span>
-        </h3>
+    <Card as="section" padding="md" className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-lg font-medium text-text-primary">{team.name}</h3>
+          <p className="text-xs text-text-muted">
+            {count} {count === 1 ? 'student' : 'students'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => onDeleteTeam(team.id)}
           disabled={busy}
           aria-label={`Delete team ${team.name}`}
-          className="shrink-0 rounded-[var(--radius-control)] p-1.5 text-text-muted hover:bg-surface-elevated hover:text-rose-400 disabled:opacity-50"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-border-subtle bg-surface-card text-text-muted transition hover:border-status-danger/40 hover:bg-status-danger-soft hover:text-status-danger-ink focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {team.members.length === 0 ? (
-        <p className="mt-3 text-sm text-text-muted">No members yet.</p>
+      {count === 0 ? (
+        <p className="rounded-[var(--radius-control)] border border-dashed border-border-subtle bg-surface-base px-3 py-4 text-center text-sm text-text-muted">
+          No members yet. Add a student below.
+        </p>
       ) : (
-        <ul className="mt-3 space-y-1">
+        <ul className="flex flex-wrap gap-2">
           {team.members.map((member) => (
             <li
               key={member.id}
-              className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] bg-surface-base px-3 py-2 text-sm"
+              className="inline-flex max-w-full items-center gap-2 rounded-[var(--radius-control)] bg-surface-base py-1.5 pl-2 pr-1.5 text-sm"
+              title={`${member.fullName} · ${member.email}`}
             >
-              <span className="min-w-0 truncate" title={`${member.fullName} · ${member.email}`}>
-                {member.fullName} <span className="text-text-muted">· {member.email}</span>
+              <span
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-ink"
+                aria-hidden="true"
+              >
+                {initialsOf(member.fullName)}
               </span>
+              <span className="min-w-0 truncate text-text-primary">{member.fullName}</span>
               <button
                 type="button"
                 onClick={() => onRemoveMember(team.id, member.id)}
                 disabled={busy}
                 aria-label={`Remove ${member.fullName}`}
-                className="shrink-0 rounded p-1 text-text-muted hover:text-rose-400 disabled:opacity-50"
+                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted transition hover:bg-status-danger-soft hover:text-status-danger-ink focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-3 flex gap-2">
+      <div className="flex gap-2 border-t border-border-muted pt-4">
         <div className="min-w-0 flex-1">
           <SelectField
             value={selected}
@@ -93,8 +111,8 @@ export default function TeamPanel({
             ))}
           </SelectField>
         </div>
-        <Button size="sm" onClick={handleAdd} disabled={busy || !selected} className="shrink-0">
-          <UserPlus className="h-4 w-4" />
+        <Button onClick={handleAdd} disabled={busy || !selected} className="shrink-0">
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
           Add
         </Button>
       </div>

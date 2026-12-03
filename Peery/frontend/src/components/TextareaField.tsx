@@ -14,23 +14,34 @@ export default function TextareaField({
   id,
   error,
   footer,
+  required,
   className = '',
   ...textareaProps
 }: TextareaFieldProps) {
+  const borderClass = error
+    ? 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
+    : 'border-border-subtle focus:border-brand focus:ring-brand/20';
+
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-text-secondary">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-text-primary">
         {label}
+        {required && (
+          <span className="ml-0.5 text-status-danger" aria-hidden="true">
+            *
+          </span>
+        )}
         {labelHint && <span className="font-normal text-text-muted"> {labelHint}</span>}
       </label>
       <textarea
         id={id}
         name={textareaProps.name ?? id}
+        required={required}
         aria-invalid={Boolean(error)}
-        className={`w-full rounded-[var(--radius-control)] border border-border-subtle bg-surface-base px-3 py-2 text-text-primary placeholder-slate-500 focus:border-brand-hover focus:outline-none focus:ring-2 focus:ring-brand-hover/40 read-only:opacity-70 ${className}`}
+        className={`w-full rounded-[var(--radius-control)] border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted/70 transition focus:outline-none focus:ring-2 read-only:bg-surface-base read-only:text-text-muted disabled:bg-surface-elevated disabled:text-text-muted ${borderClass} ${className}`}
         {...textareaProps}
       />
-      {error && <p className="mt-1 text-sm text-rose-400">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-status-danger-ink">{error}</p>}
       {footer}
     </div>
   );

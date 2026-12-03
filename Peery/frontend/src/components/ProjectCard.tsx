@@ -1,3 +1,4 @@
+import { Calendar } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDateTime } from '../utils/dates.ts';
@@ -24,21 +25,32 @@ export default function ProjectCard({
   const content = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-semibold text-slate-100">{title}</h3>
+        <h3 className="text-lg font-semibold leading-snug text-text-primary">{title}</h3>
         <StatusBadge start={evalStartDate} end={evalEndDate} />
       </div>
-      {description && <p className="mt-1 line-clamp-2 text-sm text-slate-400">{description}</p>}
-      <p className="mt-3 text-xs text-slate-400">
-        {formatDateTime(evalStartDate)} → {formatDateTime(evalEndDate)}
+      {description && <p className="mt-1.5 line-clamp-2 text-sm text-text-muted">{description}</p>}
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-text-muted">
+        <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          {formatDateTime(evalStartDate)} → {formatDateTime(evalEndDate)}
+        </span>
       </p>
-      {children && <div className="mt-3 border-t border-slate-700 pt-3 text-sm">{children}</div>}
+      {children && (
+        <div className="mt-4 border-t border-border-muted pt-4 text-sm text-text-primary">
+          {children}
+        </div>
+      )}
     </>
   );
 
-  const base = 'block rounded-xl bg-slate-800 p-4';
+  const base =
+    'block rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-5 sm:p-6';
 
   return to ? (
-    <Link to={to} className={`${base} transition hover:bg-slate-700/70`}>
+    <Link
+      to={to}
+      className={`${base} transition hover:border-brand/50 hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-brand/30`}
+    >
       {content}
     </Link>
   ) : (

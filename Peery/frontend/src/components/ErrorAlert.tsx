@@ -1,4 +1,5 @@
-import { RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import Button from './Button.tsx';
 
 interface ErrorAlertProps {
   message: string;
@@ -10,18 +11,17 @@ export default function ErrorAlert({ message, onRetry, className = 'mt-4' }: Err
   return (
     <div
       role="alert"
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-status-danger/30 bg-status-danger-soft px-4 py-3 text-sm text-status-danger-ink ${className}`}
     >
-      <span>{message}</span>
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" aria-hidden="true" />
+        <span className="font-medium">{message}</span>
+      </div>
       {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/20 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-500/30"
-        >
+        <Button variant="primary" size="sm" onClick={onRetry} className="shrink-0">
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Retry
-        </button>
+        </Button>
       )}
     </div>
   );

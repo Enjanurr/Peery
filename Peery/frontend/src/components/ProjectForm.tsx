@@ -81,7 +81,7 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5" noValidate>
       <FormField
         label="Project title"
         id="title"
@@ -122,13 +122,21 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
         />
       </div>
 
+      <p className="text-xs text-text-muted">
+        Times use your local time zone. Evaluations lock automatically after the deadline, and results
+        become visible to students at that point.
+      </p>
+
       {error && (
-        <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p
+          role="alert"
+          className="rounded-[var(--radius-control)] border border-status-danger/30 bg-status-danger-soft px-3.5 py-2.5 text-sm text-status-danger-ink"
+        >
           {error}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2.5 pt-1">
         <Button type="submit" loading={submitting}>
           {submitLabel}
         </Button>

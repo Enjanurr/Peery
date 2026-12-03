@@ -1,8 +1,10 @@
-import { ArrowLeft, Lock, ShieldAlert } from 'lucide-react';
+import { Lock, Search, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { getAttribution } from '../../api/gradeApi.ts';
+import Card from '../../components/Card.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
+import ProjectTabs from '../../components/ProjectTabs.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { AttributedEvaluation, AttributionResponse } from '../../types/grades.ts';
@@ -24,31 +26,47 @@ async function loadAttribution(projectId: number): Promise<LoadState> {
 
 function EvaluationCard({ evaluation }: { evaluation: AttributedEvaluation }) {
   return (
-    <li className="rounded-lg bg-slate-900 px-4 py-3">
-      <p className="font-medium text-slate-100">
-        {evaluation.evaluator.fullName} <span className="text-slate-500">→</span> {evaluation.evaluatee.fullName}
+    <li className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-card px-4 py-3.5">
+      <p className="text-sm font-semibold text-text-primary">
+        {evaluation.evaluator.fullName} <span className="text-text-muted">→</span>{' '}
+        {evaluation.evaluatee.fullName}
       </p>
 
-      <ul className="mt-2 flex flex-wrap gap-2">
+      <ul className="mt-2.5 flex flex-wrap gap-2">
         {evaluation.scores.map((score) => (
           <li
             key={score.criterionId}
-            className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300"
+            className="rounded-full bg-surface-base px-3 py-1 text-xs text-text-muted"
           >
-            {score.criterionName} <span className="font-semibold text-slate-100">{score.score}</span>
+            {score.criterionName}{' '}
+            <span className="font-semibold text-text-primary">{score.score}</span>
           </li>
         ))}
       </ul>
 
-      <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">
-        {evaluation.comment ?? <span className="italic text-slate-500">No comment</span>}
+      <p className="mt-2.5 whitespace-pre-wrap text-sm text-text-primary">
+        {evaluation.comment ?? <span className="italic text-text-muted">No comment</span>}
       </p>
 
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-text-muted">
         Submitted {formatDateTime(evaluation.submittedAt)}
         {evaluation.updatedAt && <> · edited {formatDateTime(evaluation.updatedAt)}</>}
       </p>
     </li>
+  );
+}
+
+function AttributionSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-6 space-y-5">
+      <span className="sr-only">Loading attribution…</span>
+      <div className="h-14 w-full animate-pulse rounded-[var(--radius-card)] bg-surface-elevated" />
+      <Card padding="md" className="space-y-3">
+        <div className="h-5 w-40 animate-pulse rounded bg-surface-elevated" />
+        <div className="h-20 w-full animate-pulse rounded bg-surface-elevated" />
+        <div className="h-20 w-full animate-pulse rounded bg-surface-elevated" />
+      </Card>
+    </div>
   );
 }
 
@@ -65,43 +83,50 @@ export default function InstructorAttributionPage() {
     return <Navigate to="/instructor/projects" replace />;
   }
 
-  const back = (
-    <Link
-      to={`/instructor/projects/${id}/results`}
-      className="mt-2 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200"
-    >
-      <ArrowLeft className="h-4 w-4" />
-      Results
-    </Link>
-  );
+  const crumb = 'Instructor workspace  /  Attribution';
 
   if (loading && !data) {
     return (
-      <DashboardLayout title="Attribution">
-        {back}
-        <p className="mt-4 text-slate-400">Loading…</p>
+      <DashboardLayout title="Attribution" breadcrumb={crumb}>
+        <ProjectTabs projectId={id} active="attribution" />
+        <AttributionSkeleton />
       </DashboardLayout>
     );
   }
 
   if (!data) {
     return (
-      <DashboardLayout title="Attribution">
-        {back}
-        <ErrorAlert message={error || 'Could not load attribution.'} onRetry={reload} />
+      <DashboardLayout title="Attribution" breadcrumb={crumb}>
+        <ProjectTabs projectId={id} active="attribution" />
+        <ErrorAlert
+          message={error || 'Could not load attribution.'}
+          onRetry={reload}
+          className="mt-6"
+        />
       </DashboardLayout>
     );
   }
 
   if (data.kind === 'locked') {
     return (
-      <DashboardLayout title="Attribution">
-        {back}
-        {error && <ErrorAlert message={error} onRetry={reload} />}
-        <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-700/40 px-4 py-3 text-sm text-slate-300">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>Who rated whom is revealed only after the evaluation deadline has passed.</p>
-        </div>
+      <DashboardLayout
+        title="Attribution"
+        subtitle="Who rated whom is revealed after the evaluation deadline."
+        breadcrumb={crumb}
+      >
+        <ProjectTabs projectId={id} active="attribution" />
+        {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
+        <Card padding="lg" className="mt-6 flex flex-col items-start gap-4">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-medium text-text-primary">Attribution is locked</h2>
+            <p className="max-w-xl text-sm leading-relaxed text-text-muted">
+              Who rated whom is revealed only after the evaluation deadline has passed.
+            </p>
+          </div>
+        </Card>
       </DashboardLayout>
     );
   }
@@ -123,50 +148,70 @@ export default function InstructorAttributionPage() {
   }
 
   return (
-    <DashboardLayout title={`Attribution: ${attribution.projectTitle}`}>
-      {back}
+    <DashboardLayout
+      title="Attribution"
+      subtitle={attribution.projectTitle}
+      breadcrumb={crumb}
+    >
+      <ProjectTabs projectId={id} active="attribution" />
 
-      {error && <ErrorAlert message={error} onRetry={reload} />}
+      {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
 
-      <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          Confidential. Students are told their ratings are anonymous, so do not share this page. Views of this
-          page are logged.
-        </p>
+      <div className="mt-6 flex items-start gap-3 rounded-[var(--radius-card)] border border-status-warning/30 bg-status-warning-soft p-4 text-status-warning-ink">
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold">Instructor-only view</p>
+          <p className="text-[13px]">
+            Confidential. Students are told their ratings are anonymous, so do not share this page.
+            Views of this page are logged.
+          </p>
+        </div>
       </div>
 
-      <div className="mt-4">
-        <label htmlFor="attribution-filter" className="sr-only">
-          Filter by student name
+      <div className="mt-5 max-w-sm">
+        <label htmlFor="attribution-filter" className="mb-1.5 block text-sm font-semibold text-text-primary">
+          Find student
         </label>
-        <input
-          id="attribution-filter"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter by student name"
-          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 sm:max-w-sm"
-        />
+        <div className="relative">
+          <input
+            id="attribution-filter"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter by student name"
+            className="min-h-[48px] w-full rounded-[var(--radius-control)] border border-border-subtle bg-surface-card py-2.5 pl-3.5 pr-10 text-sm text-text-primary placeholder:text-text-muted/70 transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+          />
+          <Search
+            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-4 text-slate-400">
-          {attribution.evaluations.length === 0 ? 'No evaluations were submitted.' : 'No evaluations match that name.'}
-        </p>
+        <Card padding="lg" className="mt-5 space-y-1.5">
+          <h2 className="text-lg font-medium text-text-primary">
+            {attribution.evaluations.length === 0 ? 'No evaluations yet' : 'No matches'}
+          </h2>
+          <p className="text-sm text-text-muted">
+            {attribution.evaluations.length === 0
+              ? 'No evaluations were submitted.'
+              : 'No evaluations match that name.'}
+          </p>
+        </Card>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-5 space-y-5">
           {[...byTeam.entries()].map(([teamName, evaluations]) => (
-            <section key={teamName} className="rounded-xl bg-slate-800 p-5">
-              <h2 className="text-lg font-semibold">
+            <Card as="section" key={teamName} padding="md" className="space-y-4">
+              <h2 className="text-lg font-medium text-text-primary">
                 {teamName}{' '}
-                <span className="text-sm font-normal text-slate-400">({evaluations.length} evaluations)</span>
+                <span className="text-sm text-text-muted">({evaluations.length} evaluations)</span>
               </h2>
-              <ul className="mt-3 space-y-2">
+              <ul className="space-y-2.5">
                 {evaluations.map((evaluation) => (
                   <EvaluationCard key={evaluation.evaluationId} evaluation={evaluation} />
                 ))}
               </ul>
-            </section>
+            </Card>
           ))}
         </div>
       )}

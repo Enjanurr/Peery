@@ -1,3 +1,4 @@
+import { ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getGradeErrorMessage } from '../utils/gradeErrors.ts';
 import { formatPercentExact } from '../utils/grades.ts';
@@ -47,6 +48,7 @@ export default function OverrideDialog({
   // Count Unicode code points to mirror backend GradeService.cleanReason / Postgres char_length().
   const reasonCodePoints = [...trimmedReason].length;
   const reasonOk = reasonCodePoints >= REASON_MIN && reasonCodePoints <= REASON_MAX;
+  const reasonInvalid = reason.length > 0 && !reasonOk;
   const parsedPercent = Number(percent);
   const percentOk =
     mode === 'revoke' ||
@@ -69,7 +71,7 @@ export default function OverrideDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+      className="fixed inset-0 z-50 flex justify-end bg-text-primary/40"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
@@ -79,73 +81,129 @@ export default function OverrideDialog({
         aria-modal="true"
         aria-labelledby="override-title"
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-md space-y-4 rounded-[var(--radius-card)] bg-surface-card p-5 shadow-xl"
+        className="flex h-full w-full max-w-[480px] flex-col overflow-y-auto bg-surface-card shadow-xl"
         noValidate
       >
-        <div>
-          <h2 id="override-title" className="text-lg font-semibold">
-            {mode === 'set' ? 'Override grade' : 'Revoke override'}: {studentName}
-          </h2>
-          <p className="mt-1 text-sm text-text-muted">
-            Peer-evaluation score: {formatPercentExact(computedPercent)}
-            {currentOverride !== null && <> · Current override: {formatPercentExact(currentOverride)}</>}
-          </p>
+        <div className="flex items-start justify-between gap-3 border-b border-border-muted px-6 py-5">
+          <div className="min-w-0">
+            <h2 id="override-title" className="truncate text-xl font-semibold text-text-primary">
+              {mode === 'set' ? 'Override grade' : 'Revoke override'}
+            </h2>
+            <p className="mt-0.5 truncate text-sm text-text-muted">{studentName}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-text-muted transition hover:bg-surface-base hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
 
-        {mode === 'set' && (
-          <div>
-            <label htmlFor="override-percent" className="mb-1 block text-sm font-medium text-text-secondary">
-              Final grade (%)
-            </label>
-            <input
-              id="override-percent"
-              inputMode="decimal"
-              value={percent}
-              onChange={(e) => setPercent(e.target.value)}
-              autoFocus
-              className="w-full rounded-[var(--radius-control)] border border-border-subtle bg-surface-base px-3 py-2 text-text-primary focus:border-brand-hover focus:outline-none focus:ring-2 focus:ring-brand-hover/40"
-            />
-            {!percentOk && (
-              <p className="mt-1 text-xs text-rose-400">Enter a number from 0 to 100 with at most 2 decimals.</p>
-            )}
+        <div className="flex-1 space-y-5 px-6 py-5">
+          <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-border-brand bg-brand-soft p-4 text-brand-ink">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold">Instructor-only record</p>
+              <p className="text-[13px]">
+                Students never see this reason. They only see that their grade was adjusted.
+              </p>
+            </div>
           </div>
-        )}
 
-        <TextareaField
-          id="override-reason"
-          label="Reason"
-          labelHint="(required, kept in the audit history)"
-          rows={4}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          autoFocus={mode === 'revoke'}
-          placeholder="Explain why this grade is being changed"
-          footer={
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="text-xs text-text-muted">Peer-evaluation score</dt>
+              <dd className="mt-0.5 text-2xl font-normal tabular-nums text-text-primary">
+                {formatPercentExact(computedPercent)}
+              </dd>
+            </div>
+            {currentOverride !== null && (
+              <div>
+                <dt className="text-xs text-text-muted">Current override</dt>
+                <dd className="mt-0.5 text-2xl font-normal tabular-nums text-text-primary">
+                  {formatPercentExact(currentOverride)}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {mode === 'set' && (
+            <div>
+              <label htmlFor="override-percent" className="mb-1.5 block text-sm font-semibold text-text-primary">
+                Final grade (%)
+              </label>
+              <input
+                id="override-percent"
+                inputMode="decimal"
+                value={percent}
+                onChange={(e) => setPercent(e.target.value)}
+                autoFocus
+                aria-invalid={!percentOk}
+                className={`min-h-[48px] w-full rounded-[var(--radius-control)] border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary transition focus:outline-none focus:ring-2 ${
+                  percentOk
+                    ? 'border-border-subtle focus:border-brand focus:ring-brand/20'
+                    : 'border-status-danger focus:border-status-danger focus:ring-status-danger/20'
+                }`}
+              />
+              {!percentOk && (
+                <p className="mt-1.5 text-xs font-medium text-status-danger-ink">
+                  Enter a number from 0 to 100 with at most 2 decimals.
+                </p>
+              )}
+            </div>
+          )}
+
+          <TextareaField
+            id="override-reason"
+            label="Reason"
+            labelHint="(required, kept in the audit history)"
+            rows={5}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            autoFocus={mode === 'revoke'}
+            error={
+              reasonInvalid
+                ? reasonCodePoints < REASON_MIN
+                  ? `Reason must be at least ${REASON_MIN} characters.`
+                  : `Reason must be at most ${REASON_MAX} characters.`
+                : undefined
+            }
+            placeholder="Explain why this grade is being changed"
+            footer={
+              <p
+                className={`mt-1.5 text-right text-xs tabular-nums ${
+                  reasonInvalid ? 'text-status-danger-ink' : 'text-text-muted'
+                }`}
+              >
+                {reasonCodePoints} / {REASON_MAX} characters · minimum {REASON_MIN}
+              </p>
+            }
+          />
+
+          {error && (
             <p
-              className={`mt-1 text-right text-xs ${
-                reasonOk || reason.length === 0 ? 'text-text-muted' : 'text-rose-400'
-              }`}
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-status-danger/30 bg-status-danger-soft px-3.5 py-2.5 text-sm text-status-danger-ink"
             >
-              {reasonCodePoints}/{REASON_MIN} minimum · {reasonCodePoints}/{REASON_MAX}
+              {error}
             </p>
-          }
-        />
+          )}
+        </div>
 
-        <p className="text-xs text-text-muted">
-          Students never see this reason. They only see that their grade was adjusted.
-        </p>
-
-        {error && (
-          <p role="alert" className="rounded-[var(--radius-control)] bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={submitting}>
+        <div className="flex gap-3 border-t border-border-muted px-6 py-4">
+          <Button variant="secondary" onClick={onClose} disabled={submitting} className="flex-1">
             Cancel
           </Button>
-          <Button type="submit" size="sm" disabled={!canSubmit} loading={submitting}>
+          <Button
+            type="submit"
+            variant={mode === 'revoke' ? 'danger' : 'primary'}
+            disabled={!canSubmit}
+            loading={submitting}
+            className="flex-1"
+          >
             {mode === 'set' ? 'Save override' : 'Revoke override'}
           </Button>
         </div>

@@ -13,16 +13,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-hover font-medium',
-  secondary: 'bg-surface-elevated text-text-primary hover:bg-slate-600',
-  danger: 'bg-rose-600 text-white hover:bg-rose-500 font-medium',
-  ghost: 'bg-transparent text-text-secondary hover:bg-surface-elevated hover:text-white',
+  primary:
+    'border border-brand bg-brand text-white font-semibold hover:bg-brand-hover hover:border-brand-hover disabled:border-surface-elevated disabled:bg-surface-elevated disabled:text-text-muted',
+  secondary:
+    'border border-border-subtle bg-surface-card text-text-primary font-semibold hover:bg-surface-base disabled:border-surface-elevated disabled:bg-surface-elevated disabled:text-text-muted',
+  danger:
+    'border border-status-danger bg-status-danger text-white font-semibold hover:bg-[#c92a2a] hover:border-[#c92a2a] disabled:border-surface-elevated disabled:bg-surface-elevated disabled:text-text-muted',
+  ghost:
+    'border border-transparent bg-transparent text-text-muted font-medium hover:bg-surface-elevated hover:text-text-primary disabled:text-text-muted/60',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'px-3 py-1 text-xs',
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-sm sm:text-base',
+  xs: 'min-h-[32px] px-3 py-1 text-xs',
+  sm: 'min-h-[38px] px-3.5 py-2 text-sm',
+  md: 'min-h-[44px] px-4 py-2.5 text-sm',
 };
 
 export default function Button({
@@ -40,7 +44,7 @@ export default function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] transition focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

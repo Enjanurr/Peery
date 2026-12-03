@@ -41,7 +41,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1d23]/50 px-4 backdrop-blur-[1px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
@@ -51,21 +51,20 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-full max-w-md space-y-4 rounded-[var(--radius-card)] bg-surface-card p-5 shadow-xl"
+        className="w-full max-w-md space-y-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-6 shadow-2xl"
       >
-        <h2 id={titleId} className="text-lg font-semibold text-text-primary">
+        <h2 id={titleId} className="text-xl font-bold tracking-[-0.01em] text-text-primary">
           {title}
         </h2>
-        <p id={descriptionId} className="text-sm text-text-secondary">
+        <p id={descriptionId} className="text-sm leading-relaxed text-text-muted">
           {message}
         </p>
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
-          <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
+        <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
-            size="sm"
             loading={busy}
             onClick={onConfirm}
           >

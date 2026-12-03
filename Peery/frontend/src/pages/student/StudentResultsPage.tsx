@@ -1,11 +1,13 @@
-import { ArrowLeft, EyeOff, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, EyeOff, Lock } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getEvaluationWindow } from '../../api/evaluationApi.ts';
 import { getMyGrade } from '../../api/gradeApi.ts';
 import { getMyResults } from '../../api/resultsApi.ts';
+import Card from '../../components/Card.tsx';
 import CommentList from '../../components/CommentList.tsx';
 import CriterionBreakdown from '../../components/CriterionBreakdown.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
+import { Badge } from '../../components/StatusBadge.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { EvaluationWindow } from '../../types/evaluation.ts';
@@ -41,6 +43,42 @@ function lockedMessage(evalWindow: EvaluationWindow): string {
   return `Results are released after the evaluation deadline on ${formatDateTime(evalWindow.evalEndDate)}.`;
 }
 
+function ResultsSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-6 space-y-6">
+      <span className="sr-only">Loading your results…</span>
+      <div className="h-16 w-full animate-pulse rounded-[var(--radius-card)] bg-surface-elevated" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((idx) => (
+          <Card key={idx} padding="md" className="min-h-[132px] space-y-3">
+            <div className="h-3.5 w-28 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-8 w-24 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-3 w-36 animate-pulse rounded bg-surface-elevated" />
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Card padding="md" className="space-y-4">
+          {[0, 1, 2, 3].map((row) => (
+            <div key={row} className="space-y-2">
+              <div className="h-4 w-32 animate-pulse rounded bg-surface-elevated" />
+              <div className="h-2.5 w-full animate-pulse rounded-full bg-surface-elevated" />
+            </div>
+          ))}
+        </Card>
+        <div className="space-y-3">
+          {[0, 1].map((card) => (
+            <Card key={card} padding="md" className="space-y-3">
+              <div className="h-4 w-36 animate-pulse rounded bg-surface-elevated" />
+              <div className="h-12 w-full animate-pulse rounded bg-surface-elevated" />
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function StudentResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = parsePositiveIntParam(projectId);
@@ -53,118 +91,188 @@ export default function StudentResultsPage() {
     return <Navigate to="/student/projects" replace />;
   }
 
-  const back = (
+  const backAction = (
     <Link
       to="/student/projects"
-      className="mt-2 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200"
+      className="inline-flex min-h-[40px] items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-card px-3.5 py-2 text-sm font-semibold text-text-primary transition hover:bg-surface-base"
     >
-      <ArrowLeft className="h-4 w-4" />
+      <ArrowLeft className="h-4 w-4 text-text-muted" aria-hidden="true" />
       My projects
     </Link>
   );
 
   if (loading && !data) {
     return (
-      <DashboardLayout title="My results">
-        {back}
-        <p className="mt-4 text-slate-400">Loading…</p>
+      <DashboardLayout
+        title="My results"
+        breadcrumb="Student workspace  /  My results"
+        headerAction={backAction}
+      >
+        <ResultsSkeleton />
       </DashboardLayout>
     );
   }
 
   if (!data) {
     return (
-      <DashboardLayout title="My results">
-        {back}
-        <ErrorAlert message={error || 'Could not load your results.'} onRetry={reload} />
+      <DashboardLayout
+        title="My results"
+        breadcrumb="Student workspace  /  My results"
+        headerAction={backAction}
+      >
+        <ErrorAlert
+          message={error || 'Could not load your results.'}
+          onRetry={reload}
+          className="mt-6"
+        />
       </DashboardLayout>
     );
   }
 
   if (data.kind === 'locked') {
     return (
-      <DashboardLayout title="My results">
-        {back}
-        {error && <ErrorAlert message={error} onRetry={reload} />}
-        <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-700/40 px-4 py-3 text-sm text-slate-300">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>{lockedMessage(data.evalWindow)}</p>
-        </div>
+      <DashboardLayout
+        title="My results"
+        subtitle="Results become available once the evaluation window closes."
+        breadcrumb="Student workspace  /  My results"
+        headerAction={backAction}
+      >
+        {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
+        <Card padding="lg" className="mt-6 flex flex-col items-start gap-4">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-medium text-text-primary">Results aren&apos;t released yet</h2>
+            <p className="max-w-xl text-sm leading-relaxed text-text-muted">
+              {lockedMessage(data.evalWindow)}
+            </p>
+          </div>
+          <Link
+            to={`/student/projects/${id}/evaluations`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-control)] border border-brand bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:border-brand-hover hover:bg-brand-hover"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Go to evaluations
+          </Link>
+        </Card>
       </DashboardLayout>
     );
   }
 
   const { summary, grade } = data;
   const visible = summary.visibility === 'AVAILABLE';
+  const uniformMax =
+    summary.criteria.length > 0 &&
+    summary.criteria.every((c) => c.maxScore === summary.criteria[0].maxScore)
+      ? summary.criteria[0].maxScore
+      : null;
 
   return (
-    <DashboardLayout title="My results">
-      {back}
+    <DashboardLayout
+      title="Your teamwork, in perspective."
+      subtitle={`${summary.projectTitle} · Team ${summary.teamName}`}
+      breadcrumb="Student workspace  /  My results"
+      headerAction={backAction}
+    >
+      {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
 
-      {error && <ErrorAlert message={error} onRetry={reload} />}
-
-      {grade.finalPercent !== null && (
-        <section className="mt-4 rounded-xl bg-slate-800 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-slate-400">Final grade</p>
-              <p className="text-3xl font-semibold tabular-nums">{formatPercentExact(grade.finalPercent)}</p>
-            </div>
-            {grade.adjusted && (
-              <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                Adjusted by your instructor
-              </span>
-            )}
+      <div className="mt-6 space-y-6">
+        {/* Released Banner (Figma 141:21565) */}
+        <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-status-success/30 bg-status-success-soft p-4 text-status-success-ink">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">
+              Results released {formatDateTime(summary.resultsReleasedAt)}
+            </p>
+            <p className="text-[13px]">
+              Your peer evaluation summary is ready to review. Teammate identities remain private.
+            </p>
           </div>
-          {grade.adjusted && grade.computedPercent !== null && (
-            <p className="mt-2 text-xs text-slate-400">
-              Peer-evaluation score before adjustment: {formatPercentExact(grade.computedPercent)}
-            </p>
-          )}
-        </section>
-      )}
+        </div>
 
-      <section className="mt-4 rounded-xl bg-slate-800 p-5">
-        <p className="text-sm text-slate-400">
-          {summary.projectTitle} · {summary.teamName}
-        </p>
+        {/* KPI Stat Cards — strictly real backend values, no fabricated team average or override reason */}
+        {(grade.finalPercent !== null || visible) && (
+          <section aria-label="Score summary" className="grid gap-4 sm:grid-cols-3">
+            {grade.finalPercent !== null && (
+              <Card padding="md" className="flex min-h-[144px] flex-col justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[13px] text-text-muted">Final grade</p>
+                  {grade.adjusted && <Badge tone="pending">Adjusted</Badge>}
+                </div>
+                <p className="text-[32px] font-normal leading-tight tabular-nums text-text-primary">
+                  {formatPercentExact(grade.finalPercent)}
+                </p>
+                <p className="text-xs text-text-muted">
+                  {grade.adjusted && grade.computedPercent !== null
+                    ? `Adjusted by your instructor · Peer score ${formatPercentExact(grade.computedPercent)}`
+                    : grade.adjusted
+                      ? 'Adjusted by your instructor'
+                      : 'Computed from peer evaluations'}
+                </p>
+              </Card>
+            )}
 
-        {visible ? (
-          <>
-            <div className="mt-3 flex items-end gap-8">
-              <div>
-                <p className="text-4xl font-semibold tabular-nums">{formatScore(summary.overallAverage)}</p>
-                <p className="text-sm text-slate-400">overall average</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold tabular-nums">{formatPercent(summary.overallPercent)}</p>
-                <p className="text-sm text-slate-400">of the maximum</p>
-              </div>
+            {visible && (
+              <>
+                <Card padding="md" className="flex min-h-[144px] flex-col justify-between gap-2">
+                  <p className="text-[13px] text-text-muted">Overall peer average</p>
+                  <p className="text-[32px] font-normal leading-tight tabular-nums text-text-primary">
+                    {formatScore(summary.overallAverage)}
+                    {uniformMax !== null && (
+                      <span className="text-xl text-text-muted"> / {uniformMax}</span>
+                    )}
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    {formatPercent(summary.overallPercent)} of maximum rubric score
+                  </p>
+                </Card>
+
+                <Card padding="md" className="flex min-h-[144px] flex-col justify-between gap-2">
+                  <p className="text-[13px] text-text-muted">Feedback received</p>
+                  <p className="text-[32px] font-normal leading-tight tabular-nums text-text-primary">
+                    {summary.responseCount ?? 0}
+                  </p>
+                  <p className="text-xs text-text-muted">Anonymous teammate evaluations</p>
+                </Card>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* Anonymity Withheld State (< 2 responses) */}
+        {!visible ? (
+          <Card padding="lg" className="flex items-start gap-3.5">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+              <EyeOff className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-lg font-medium text-text-primary">
+                Detailed peer feedback is withheld
+              </h2>
+              <p className="text-sm leading-relaxed text-text-muted">{summary.message}</p>
             </div>
-            <p className="mt-3 text-xs text-slate-400">
-              Based on {summary.responseCount} anonymous evaluations from your teammates.
-            </p>
-          </>
+          </Card>
         ) : (
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-slate-700/40 px-3 py-3 text-sm text-slate-300">
-            <EyeOff className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{summary.message}</p>
+          /* 2-Column Results Detail matching Figma 141:21580 */
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <Card padding="md" className="space-y-5">
+              <div className="space-y-0.5">
+                <h2 className="text-lg font-medium text-text-primary">Ratings by criterion</h2>
+                <p className="text-sm text-text-muted">
+                  Average peer scores across rubric criteria
+                  {uniformMax !== null ? ` · Scale of 1–${uniformMax}` : ''}
+                </p>
+              </div>
+              <CriterionBreakdown criteria={summary.criteria} />
+            </Card>
+
+            <section>
+              <CommentList comments={summary.comments} heading="What your teammates shared" />
+            </section>
           </div>
         )}
-      </section>
-
-      {visible && (
-        <>
-          <section className="mt-4 rounded-xl bg-slate-800 p-5">
-            <h2 className="mb-4 text-lg font-semibold">By criterion</h2>
-            <CriterionBreakdown criteria={summary.criteria} />
-          </section>
-
-          <section className="mt-4 rounded-xl bg-slate-800 p-5">
-            <CommentList comments={summary.comments} />
-          </section>
-        </>
-      )}
+      </div>
     </DashboardLayout>
   );
 }

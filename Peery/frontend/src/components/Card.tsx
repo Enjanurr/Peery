@@ -9,9 +9,9 @@ interface CardProps {
 
 const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
   none: '',
-  sm: 'p-4',
-  md: 'p-5',
-  lg: 'p-6',
+  sm: 'p-4 sm:p-5',
+  md: 'p-5 sm:p-6',
+  lg: 'p-6 sm:p-8',
 };
 
 export default function Card({
@@ -21,7 +21,9 @@ export default function Card({
   children,
 }: CardProps) {
   return (
-    <Tag className={`rounded-[var(--radius-card)] bg-surface-card ${PADDING_CLASSES[padding]} ${className}`}>
+    <Tag
+      className={`rounded-[var(--radius-card)] border border-border-subtle bg-surface-card ${PADDING_CLASSES[padding]} ${className}`}
+    >
       {children}
     </Tag>
   );
