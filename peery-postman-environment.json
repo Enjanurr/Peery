@@ -1,0 +1,135 @@
+{
+  "id": "peery-local-environment-2026",
+  "name": "Peery Local Environment (Spring Boot + React)",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "frontendUrl",
+      "value": "http://localhost:5173",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "instructorInviteCode",
+      "value": "PEERY2026",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "profAToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "profBToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "studentAnnToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "studentBenToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "studentDanToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "studentAnnId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "studentBenId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "studentDanId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "projectId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "teamId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "evaluateeId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "evaluationId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "evaluationVersion",
+      "value": "0",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "criterion1Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "criterion2Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "criterion3Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "criterion4Id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "resetToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_at": "2026-11-12T21:20:00.000Z",
+  "_postman_exported_using": "Postman/11.0.0"
+}
