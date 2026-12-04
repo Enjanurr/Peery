@@ -8,8 +8,13 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:
-      maximum-pool-size: 5
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
       connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      data-source-properties:
+        prepareThreshold: ${DB_PREPARE_THRESHOLD:0}
   jpa:
     hibernate:
       ddl-auto: validate        # Flyway owns the schema; Hibernate only checks it
@@ -26,7 +31,7 @@ spring:
       write-dates-as-timestamps: false
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 app:
   jwt:
@@ -39,6 +44,6 @@ app:
 peery:
   results:
     min-responses: 2
-  frontend-url: http://localhost:5173     # used to build the reset link
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}     # used to build the reset link
   password-reset:
     ttl-minutes: 30
