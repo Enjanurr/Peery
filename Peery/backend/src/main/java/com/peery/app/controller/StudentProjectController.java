@@ -1,6 +1,7 @@
 package com.peery.app.controller;
 
 import com.peery.app.dto.StudentProjectResponse;
+import com.peery.app.dto.StudentTeamOverviewResponse;
 import com.peery.app.service.StudentProjectService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,5 +24,10 @@ public class StudentProjectController {
     @GetMapping("/projects")
     public List<StudentProjectResponse> myProjects(Authentication authentication) {
         return studentProjectService.listMyProjects(authentication.getName());
+    }
+
+    @GetMapping("/teams")
+    public List<StudentTeamOverviewResponse> myTeams(Authentication authentication) {
+        return studentProjectService.listMyTeams(authentication.getName());
     }
 }

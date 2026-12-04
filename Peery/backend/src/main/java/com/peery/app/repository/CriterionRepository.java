@@ -17,7 +17,7 @@ public interface CriterionRepository extends JpaRepository<CriterionEntity, Long
     /** Race-safe seeding: concurrent callers cannot create duplicates or throw. */
     @Modifying
     @Query(value = "INSERT INTO criteria (project_id, name, description, min_score, max_score, display_order) "
-            + "VALUES (:projectId, :name, :description, 1, 5, :displayOrder) "
+            + "VALUES (:projectId, :name, :description, 1, 10, :displayOrder) "
             + "ON CONFLICT (project_id, name) DO NOTHING", nativeQuery = true)
     int insertIfAbsent(@Param("projectId") Long projectId,
                        @Param("name") String name,

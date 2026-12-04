@@ -23,4 +23,8 @@ public interface TeamRepository extends JpaRepository<TeamEntity, Long> {
     @Query("select new com.peery.app.dto.ProjectCountRow(t.project.id, count(t)) "
             + "from TeamEntity t where t.project.id in :projectIds group by t.project.id")
     List<ProjectCountRow> countByProjectIds(@Param("projectIds") Collection<Long> projectIds);
+
+    @Query("select t from TeamEntity t join fetch t.project p "
+            + "where p.instructor.id = :instructorId order by p.createdAt desc, t.name asc")
+    List<TeamEntity> findByProjectInstructorIdWithProject(@Param("instructorId") Long instructorId);
 }

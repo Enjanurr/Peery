@@ -1,6 +1,7 @@
 package com.peery.app.service;
 
 import com.peery.app.dto.AddMemberRequest;
+import com.peery.app.dto.InstructorTeamOverviewResponse;
 import com.peery.app.dto.StudentSummaryResponse;
 import com.peery.app.dto.TeamRequest;
 import com.peery.app.dto.TeamResponse;
@@ -18,7 +19,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class TeamService {
@@ -27,15 +33,55 @@ public class TeamService {
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
+    private final EvaluationWindowPolicy windowPolicy;
 
     public TeamService(ProjectService projectService,
                        TeamRepository teamRepository,
                        TeamMemberRepository teamMemberRepository,
-                       UserRepository userRepository) {
+                       UserRepository userRepository,
+                       EvaluationWindowPolicy windowPolicy) {
         this.projectService = projectService;
         this.teamRepository = teamRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.userRepository = userRepository;
+        this.windowPolicy = windowPolicy;
+    }
+
+    /** All teams belonging to projects owned by the signed-in instructor, with full rosters. */
+    @Transactional(readOnly = true)
+    public List<InstructorTeamOverviewResponse> listInstructorTeams(String email) {
+        UserEntity instructor = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
+
+        List<TeamEntity> teams = teamRepository.findByProjectInstructorIdWithProject(instructor.getId());
+        if (teams.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> teamIds = teams.stream().map(TeamEntity::getId).collect(Collectors.toSet());
+        Map<Long, List<StudentSummaryResponse>> membersByTeam = new HashMap<>();
+        for (TeamMemberEntity member : teamMemberRepository.findByTeamIdsWithStudent(teamIds)) {
+            membersByTeam
+                    .computeIfAbsent(member.getTeam().getId(), k -> new ArrayList<>())
+                    .add(StudentSummaryResponse.from(member.getStudent()));
+        }
+
+        return teams.stream()
+                .map(team -> {
+                    ProjectEntity project = team.getProject();
+                    return new InstructorTeamOverviewResponse(
+                            team.getId(),
+                            team.getName(),
+                            project.getId(),
+                            project.getTitle(),
+                            project.getDescription(),
+                            project.getEvalStartDate(),
+                            project.getEvalEndDate(),
+                            windowPolicy.stateOf(project),
+                            membersByTeam.getOrDefault(team.getId(), List.of()));
+                })
+                .toList();
     }
 
     @Transactional
