@@ -19,21 +19,21 @@ export function SessionRecoveryView({
   onSignOut: () => void;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4 text-slate-100">
-      <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-800 p-6 text-center shadow-lg">
-        <WifiOff className="mx-auto h-9 w-9 text-amber-400" aria-hidden="true" />
+    <div className="flex min-h-screen items-center justify-center bg-surface-base px-4 text-text-primary">
+      <div className="w-full max-w-md rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-6 text-center shadow-lg">
+        <WifiOff className="mx-auto h-9 w-9 text-status-warning" aria-hidden="true" />
         <h1 className="mt-4 text-lg font-semibold">Unable to restore your session</h1>
-        <p role="alert" className="mt-2 text-sm text-slate-300">
+        <p role="alert" className="mt-2 text-sm text-text-secondary">
           {message}
         </p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-text-muted">
           Your sign-in session is still saved locally. Retry once the server is reachable.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Retry
@@ -41,7 +41,7 @@ export function SessionRecoveryView({
           <button
             type="button"
             onClick={onSignOut}
-            className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-600"
+            className="cursor-pointer rounded-[var(--radius-control)] border border-border-subtle bg-surface-elevated px-4 py-2 text-sm font-medium text-text-primary transition hover:bg-surface-base"
           >
             Sign out
           </button>
@@ -61,7 +61,7 @@ export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-slate-400">Loading…</div>
+      <div className="flex min-h-screen items-center justify-center bg-surface-base text-text-muted">Loading…</div>
     );
   }
 

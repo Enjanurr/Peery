@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PeeryBrand from './PeeryBrand.tsx';
+import ThemeToggle from './ThemeToggle.tsx';
 
 interface AuthLayoutProps {
   title: string;
@@ -69,12 +70,17 @@ export default function AuthLayout({
       </aside>
 
       {/* Right form workspace */}
-      <main className="flex flex-1 flex-col items-center justify-start bg-surface-card px-6 py-8 sm:px-10 lg:justify-center lg:px-16 lg:py-14 xl:px-24">
-        <div className="w-full max-w-[480px] space-y-8">
+      <main className="relative flex flex-1 flex-col items-center justify-start bg-surface-card px-6 py-8 sm:px-10 lg:justify-center lg:px-16 lg:py-14 xl:px-24">
+        <div className="mb-4 flex w-full max-w-[480px] items-center justify-between lg:mb-0 lg:justify-end">
           <div className="lg:hidden">
             <PeeryBrand tone="dark" />
           </div>
+          <div className="lg:absolute lg:right-8 lg:top-6">
+            <ThemeToggle />
+          </div>
+        </div>
 
+        <div className="w-full max-w-[480px] space-y-8">
           <div className="space-y-2">
             {eyebrow && (
               <p className="text-xs font-semibold uppercase tracking-wider text-brand">

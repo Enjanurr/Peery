@@ -50,8 +50,57 @@
   --radius-control: 0.75rem;
 }
 
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Surfaces (Dark Academic System) */
+  --color-surface-base: #0f131a;
+  --color-surface-card: #161b24;
+  --color-surface-elevated: #1f2633;
+  --color-surface-muted: #121720;
+
+  /* Borders */
+  --color-border-subtle: #2a3242;
+  --color-border-muted: #202736;
+  --color-border-brand: #324480;
+
+  /* Typography Ink */
+  --color-text-primary: #eef1f6;
+  --color-text-secondary: #d5dbe6;
+  --color-text-muted: #98a2b3;
+
+  /* Brand & Accents */
+  --color-brand: #5c7cfa;
+  --color-brand-hover: #748ffc;
+  --color-brand-accent: #5c7cfa;
+  --color-brand-soft: #1d2747;
+  --color-brand-ink: #b9c8ff;
+
+  /* Auth Split-Panel Navy */
+  --color-auth-navy: #121a35;
+  --color-auth-navy-card: #1b2547;
+  --color-auth-navy-muted: #c2cef2;
+
+  /* Semantic Status */
+  --color-status-success: #40c057;
+  --color-status-success-soft: #142c1d;
+  --color-status-success-ink: #8ce99a;
+
+  --color-status-warning: #fab005;
+  --color-status-warning-soft: #2e2410;
+  --color-status-warning-ink: #ffd43b;
+
+  --color-status-danger: #fa5252;
+  --color-status-danger-soft: #31171a;
+  --color-status-danger-ink: #ffa8a8;
+}
+
 @layer base {
   body {
-    @apply bg-surface-base font-sans text-text-primary antialiased;
+    @apply bg-surface-base font-sans text-text-primary antialiased transition-colors duration-150;
   }
 }
