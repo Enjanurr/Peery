@@ -3,6 +3,7 @@ import type { Project, ProjectPayload } from '../types/project.ts';
 import { localInputToIso, toLocalInputValue } from '../utils/dates.ts';
 import { parseApiError } from '../utils/errors.ts';
 import Button from './Button.tsx';
+import DateTimeClockField from './DateTimeClockField.tsx';
 import FormField from './FormField.tsx';
 import TextareaField from './TextareaField.tsx';
 
@@ -102,21 +103,19 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
+        <DateTimeClockField
           label="Evaluation opens"
           id="evalStartDate"
-          type="datetime-local"
           value={form.evalStartDate}
-          onChange={handleChange}
+          onChange={(next) => setForm((prev) => ({ ...prev, evalStartDate: next }))}
           error={fieldErrors.evalStartDate}
           required
         />
-        <FormField
+        <DateTimeClockField
           label="Evaluation deadline"
           id="evalEndDate"
-          type="datetime-local"
           value={form.evalEndDate}
-          onChange={handleChange}
+          onChange={(next) => setForm((prev) => ({ ...prev, evalEndDate: next }))}
           error={fieldErrors.evalEndDate}
           required
         />
