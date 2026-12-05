@@ -55,6 +55,8 @@ export default function EvaluationForm({
   const hasClientIssues = !locked && attempted && (missing.length > 0 || commentTooLong);
   const allOneToFive =
     criteria.length > 0 && criteria.every((c) => c.minScore === 1 && c.maxScore === 5);
+  const allOneToTen =
+    criteria.length > 0 && criteria.every((c) => c.minScore === 1 && c.maxScore === 10);
 
   return (
     <>
@@ -101,6 +103,12 @@ export default function EvaluationForm({
         >
           {header}
 
+          {allOneToTen && (
+            <p className="text-[13px] text-text-muted">
+              Rate {evaluateeName}&apos;s work on this project. 1 = Needs improvement, 5–6 = Meets
+              expectations, 10 = Excellent.
+            </p>
+          )}
           {allOneToFive && (
             <p className="text-[13px] text-text-muted">
               Rate {evaluateeName}&apos;s work on this project. 1 = Needs improvement, 3 = Meets

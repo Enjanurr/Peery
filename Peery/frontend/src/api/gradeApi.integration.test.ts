@@ -81,10 +81,10 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     setAuthToken(studentA.token);
     criteria = await evaluationApi.getCriteria(projectId);
 
-    // Same 4 evaluations as Phase 4: A->B, C->B (edited), B->A, B->C
+    // Same 4 evaluations as Phase 4 (1-10 scale): A->B, C->B (edited), B->A, B->C
     setAuthToken(studentA.token);
     await evaluationApi.createEvaluation({
-      projectId, evaluateeId: studentB.user.id, scores: scoresFrom([5, 4, 3, 4]), comment: 'Great communicator.',
+      projectId, evaluateeId: studentB.user.id, scores: scoresFrom([10, 8, 7, 8]), comment: 'Great communicator.',
     });
 
     setAuthToken(studentC.token);
@@ -92,15 +92,15 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
       projectId, evaluateeId: studentB.user.id, scores: scoresFrom([1, 1, 1, 1]), comment: 'Needs to start earlier.',
     });
     await evaluationApi.updateEvaluation(cb.id, {
-      scores: scoresFrom([3, 2, 3, 2]), comment: 'Needs to start earlier.', version: cb.version,
+      scores: scoresFrom([6, 4, 6, 4]), comment: 'Needs to start earlier.', version: cb.version,
     });
 
     setAuthToken(studentB.token);
     await evaluationApi.createEvaluation({
-      projectId, evaluateeId: studentA.user.id, scores: scoresFrom([5, 5, 5, 5]), comment: 'Carries the team.',
+      projectId, evaluateeId: studentA.user.id, scores: scoresFrom([10, 10, 10, 10]), comment: 'Carries the team.',
     });
     await evaluationApi.createEvaluation({
-      projectId, evaluateeId: studentC.user.id, scores: scoresFrom([3, 3, 3, 3]), comment: '',
+      projectId, evaluateeId: studentC.user.id, scores: scoresFrom([5, 6, 5, 6]), comment: '',
     });
   });
 
@@ -131,17 +131,17 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
       attribution.evaluations.find((e) => e.evaluator.id === from.user.id && e.evaluatee.id === to.user.id);
 
     const ab = find(studentA, studentB);
-    expect(ab?.scores.map((s) => s.score)).toEqual([5, 4, 3, 4]);
+    expect(ab?.scores.map((s) => s.score)).toEqual([10, 8, 7, 8]);
     expect(ab?.comment).toBe('Great communicator.');
     expect(ab?.evaluator.fullName).toBe('IT p5_student_a');
     expect(ab?.evaluatee.fullName).toBe('IT p5_student_b');
     expect(ab?.teamName).toBe('Team Alpha');
 
     const cb = find(studentC, studentB);
-    expect(cb?.scores.map((s) => s.score)).toEqual([3, 2, 3, 2]); // the edited values
+    expect(cb?.scores.map((s) => s.score)).toEqual([6, 4, 6, 4]); // the edited values
     expect(cb?.updatedAt).not.toBeNull();
 
-    expect(find(studentB, studentA)?.scores.map((s) => s.score)).toEqual([5, 5, 5, 5]);
+    expect(find(studentB, studentA)?.scores.map((s) => s.score)).toEqual([10, 10, 10, 10]);
     expect(find(studentB, studentC)?.comment).toBeNull();
   });
 
@@ -178,7 +178,7 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
 
     expect(gradebook.evaluationState).toBe('CLOSED');
     expect(byName['IT p5_student_a'].computedPercent).toBe(100);
-    expect(byName['IT p5_student_b'].computedPercent).toBe(56.25);
+    expect(byName['IT p5_student_b'].computedPercent).toBe(62.5);
     expect(byName['IT p5_student_c'].computedPercent).toBe(50);
 
     for (const row of gradebook.rows) {
@@ -264,8 +264,8 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     setAuthToken(studentB.token);
     const bGrade = await gradeApi.getMyGrade(projectId);
     expect(bGrade.adjusted).toBe(false);
-    expect(bGrade.computedPercent).toBe(56.25);
-    expect(bGrade.finalPercent).toBe(56.25);
+    expect(bGrade.computedPercent).toBe(62.5);
+    expect(bGrade.finalPercent).toBe(62.5);
   });
 
   it('7. keeps an append-only history, newest first, and revoking restores the computed grade', async () => {

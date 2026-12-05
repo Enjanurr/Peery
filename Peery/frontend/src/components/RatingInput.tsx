@@ -24,6 +24,14 @@ export default function RatingInput({
   const labelId = useId();
   const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   const useFiveGrid = options.length <= 5;
+  const useTenGrid = options.length === 10;
+  const useGrid = useFiveGrid || useTenGrid;
+
+  const groupClass = useFiveGrid
+    ? 'mt-2 grid grid-cols-5 gap-2'
+    : useTenGrid
+      ? 'mt-2 grid grid-cols-5 gap-2 sm:grid-cols-10'
+      : 'mt-2 flex flex-wrap gap-2';
 
   return (
     <div>
@@ -37,11 +45,7 @@ export default function RatingInput({
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className={
-          useFiveGrid
-            ? 'mt-2 grid grid-cols-5 gap-2'
-            : 'mt-2 flex flex-wrap gap-2'
-        }
+        className={groupClass}
       >
         {options.map((option) => {
           const selected = value === option;
@@ -69,7 +73,7 @@ export default function RatingInput({
               aria-checked={selected}
               disabled={disabled}
               onClick={() => onChange(option)}
-              className={`min-h-[44px] ${useFiveGrid ? 'w-full' : 'min-w-[44px] px-3'} cursor-pointer rounded-[var(--radius-control)] border text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed ${stateClasses}`}
+              className={`min-h-[44px] ${useGrid ? 'w-full' : 'min-w-[44px] px-3'} cursor-pointer rounded-[var(--radius-control)] border text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed ${stateClasses}`}
             >
               {option}
             </button>

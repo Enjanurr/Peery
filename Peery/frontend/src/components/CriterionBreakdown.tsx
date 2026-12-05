@@ -11,6 +11,7 @@ export default function CriterionBreakdown({ criteria }: CriterionBreakdownProps
   }
 
   const allOneToFive = criteria.every((c) => c.minScore === 1 && c.maxScore === 5);
+  const allOneToTen = criteria.every((c) => c.minScore === 1 && c.maxScore === 10);
 
   return (
     <div className="space-y-4">
@@ -22,6 +23,9 @@ export default function CriterionBreakdown({ criteria }: CriterionBreakdownProps
           max={criterion.maxScore}
         />
       ))}
+      {allOneToTen && (
+        <p className="pt-1 text-xs text-text-muted">1 = Needs improvement · 10 = Excellent</p>
+      )}
       {allOneToFive && (
         <p className="pt-1 text-xs text-text-muted">1 = Needs improvement · 5 = Excellent</p>
       )}
