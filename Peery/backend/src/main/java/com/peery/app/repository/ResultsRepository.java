@@ -37,4 +37,21 @@ public interface ResultsRepository extends Repository<EvaluationEntity, Long> {
             + "from EvaluationEntity e "
             + "where e.project.id = :projectId and e.comment is not null")
     List<CommentRow> comments(@Param("projectId") Long projectId);
+
+    @Query("select new com.peery.app.dto.CriterionAverageRow(e.evaluatee.id, s.criterion.id, avg(s.score)) "
+            + "from EvaluationScoreEntity s join s.evaluation e "
+            + "where e.project.id = :projectId and e.evaluatee.id = :evaluateeId "
+            + "group by e.evaluatee.id, s.criterion.id")
+    List<CriterionAverageRow> averagesForEvaluatee(@Param("projectId") Long projectId,
+                                                   @Param("evaluateeId") Long evaluateeId);
+
+    @Query("select count(e) from EvaluationEntity e "
+            + "where e.project.id = :projectId and e.evaluatee.id = :evaluateeId")
+    long receivedCountForEvaluatee(@Param("projectId") Long projectId,
+                                   @Param("evaluateeId") Long evaluateeId);
+
+    @Query("select e.comment from EvaluationEntity e "
+            + "where e.project.id = :projectId and e.evaluatee.id = :evaluateeId and e.comment is not null")
+    List<String> commentsForEvaluatee(@Param("projectId") Long projectId,
+                                      @Param("evaluateeId") Long evaluateeId);
 }

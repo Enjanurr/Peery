@@ -170,10 +170,16 @@ export default function EvaluateTeammatePage() {
     </div>
   );
 
+  const isClosed = evalWindow.state === 'CLOSED';
+
   return (
     <DashboardLayout
-      title="Evaluate your teammate"
-      subtitle={`Confidential peer feedback for ${teammate.evaluateeName}`}
+      title={isClosed ? 'Review evaluation' : 'Evaluate your teammate'}
+      subtitle={
+        isClosed
+          ? `Your submitted peer evaluation for ${teammate.evaluateeName}`
+          : `Confidential peer feedback for ${teammate.evaluateeName}`
+      }
       breadcrumb="Student workspace  /  Evaluations"
       headerAction={backAction}
     >

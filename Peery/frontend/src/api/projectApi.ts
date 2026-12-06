@@ -23,6 +23,11 @@ export const createProject = (payload: ProjectPayload): Promise<Project> =>
 export const updateProject = (projectId: number, payload: ProjectPayload): Promise<Project> =>
   axiosClient.put<Project>(`/instructor/projects/${projectId}`, payload).then((res) => res.data);
 
+export const reopenProject = (projectId: number, evalEndDate: string): Promise<Project> =>
+  axiosClient
+    .post<Project>(`/instructor/projects/${projectId}/reopen`, { evalEndDate })
+    .then((res) => res.data);
+
 export const deleteProject = (projectId: number): Promise<void> =>
   axiosClient.delete(`/instructor/projects/${projectId}`).then(() => undefined);
 

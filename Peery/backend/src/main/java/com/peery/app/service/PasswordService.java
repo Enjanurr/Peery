@@ -6,8 +6,10 @@ import com.peery.app.exception.ApiException;
 import com.peery.app.repository.PasswordResetTokenRepository;
 import com.peery.app.repository.UserAccountRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,6 +44,7 @@ public class PasswordService {
     private final Clock clock;
     private final long ttlMinutes;
     private final String frontendUrl;
+    private final UserAuthCache userAuthCache;
 
     public PasswordService(UserRepository userRepository,
                            UserAccountRepository accountRepository,
@@ -49,8 +52,22 @@ public class PasswordService {
                            PasswordEncoder passwordEncoder,
                            ResetLinkSender linkSender,
                            Clock clock,
+                           long ttlMinutes,
+                           String frontendUrl) {
+        this(userRepository, accountRepository, tokenRepository, passwordEncoder, linkSender,
+                clock, ttlMinutes, frontendUrl, new UserAuthCache());
+    }
+
+    @Autowired
+    public PasswordService(UserRepository userRepository,
+                           UserAccountRepository accountRepository,
+                           PasswordResetTokenRepository tokenRepository,
+                           PasswordEncoder passwordEncoder,
+                           ResetLinkSender linkSender,
+                           Clock clock,
                            @Value("${peery.password-reset.ttl-minutes:30}") long ttlMinutes,
-                           @Value("${peery.frontend-url:http://localhost:5173}") String frontendUrl) {
+                           @Value("${peery.frontend-url:http://localhost:5173}") String frontendUrl,
+                           UserAuthCache userAuthCache) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.tokenRepository = tokenRepository;
@@ -59,6 +76,7 @@ public class PasswordService {
         this.clock = clock;
         this.ttlMinutes = ttlMinutes;
         this.frontendUrl = frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
+        this.userAuthCache = userAuthCache;
     }
 
     // --------------------------------------------------- signed-in password change
@@ -82,6 +100,7 @@ public class PasswordService {
 
         accountRepository.updatePasswordHash(passwordEncoder.encode(newPassword), user.getId());
         tokenRepository.invalidateOpenTokens(user.getId(), clock.instant());
+        userAuthCache.evict(user.getId());
         log.info("Password changed for userId={}", user.getId());
     }
 
@@ -140,6 +159,7 @@ public class PasswordService {
 
         accountRepository.updatePasswordHash(passwordEncoder.encode(newPassword), token.getUserId());
         tokenRepository.invalidateOpenTokens(token.getUserId(), now);
+        userAuthCache.evict(token.getUserId());
         log.info("Password reset completed for userId={}", token.getUserId());
     }
 

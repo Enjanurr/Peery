@@ -53,6 +53,7 @@ class GradeServiceTest {
         assertNull(response.finalPercent());
         assertFalse(response.adjusted());
         assertNull(response.adjustedAt());
+        assertNull(response.reason());
     }
 
     @Test
@@ -83,6 +84,7 @@ class GradeServiceTest {
         assertNull(response.finalPercent());
         assertFalse(response.adjusted());
         assertNull(response.adjustedAt());
+        assertNull(response.reason());
     }
 
     @Test
@@ -113,6 +115,7 @@ class GradeServiceTest {
         assertEquals(88.5, response.finalPercent());
         assertTrue(response.adjusted());
         assertEquals(NOW, response.adjustedAt());
+        assertEquals("Adjusted after instructor review.", response.reason());
     }
 
     @Test
@@ -133,6 +136,7 @@ class GradeServiceTest {
         assertEquals(76.25, response.finalPercent());
         assertFalse(response.adjusted());
         assertNull(response.adjustedAt());
+        assertNull(response.reason());
     }
 
     private static GradeService createService(GradeOverrideRepository overrideRepo, ResultsService resultsService) {

@@ -36,7 +36,9 @@ function TeamsSkeleton() {
 }
 
 export default function InstructorTeamsPage() {
-  const { data: teams, loading, error, reload } = useAsyncData(listInstructorTeams, []);
+  const { data: teams, loading, error, reload } = useAsyncData(listInstructorTeams, [], {
+    cacheKey: 'instructor:teams',
+  });
   const [search, setSearch] = useState<string>('');
   const [projectFilter, setProjectFilter] = useState<string>('ALL');
 

@@ -2,9 +2,11 @@ import axiosClient from './axiosClient.ts';
 import type {
   CreateEvaluationPayload,
   Criterion,
+  EvaluateTeammateView,
   Evaluation,
   EvaluationWindow,
   PendingEvaluations,
+  StudentEvaluationsView,
   UpdateEvaluationPayload,
 } from '../types/evaluation.ts';
 
@@ -39,3 +41,16 @@ export const listMyEvaluations = (projectId: number): Promise<Evaluation[]> =>
 
 export const getEvaluation = (evaluationId: number): Promise<Evaluation> =>
   axiosClient.get<Evaluation>(`/student/evaluations/${evaluationId}`).then((res) => res.data);
+
+export const getEvaluationsView = (projectId: number): Promise<StudentEvaluationsView> =>
+  axiosClient
+    .get<StudentEvaluationsView>(`/student/projects/${projectId}/evaluations-view`)
+    .then((res) => res.data);
+
+export const getEvaluateTeammateView = (
+  projectId: number,
+  evaluateeId: number,
+): Promise<EvaluateTeammateView> =>
+  axiosClient
+    .get<EvaluateTeammateView>(`/student/projects/${projectId}/evaluate/${evaluateeId}`)
+    .then((res) => res.data);

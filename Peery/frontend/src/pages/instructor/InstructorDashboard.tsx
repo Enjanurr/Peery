@@ -1,4 +1,4 @@
-import { ArrowRight, Calendar, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Calendar, Flag, Plus, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { listInstructorProjects } from '../../api/projectApi.ts';
 import Card from '../../components/Card.tsx';
@@ -31,7 +31,9 @@ function DashboardSkeleton() {
 
 export default function InstructorDashboard() {
   const { user } = useAuth();
-  const { data: projects, loading, error, reload } = useAsyncData(listInstructorProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listInstructorProjects, [], {
+    cacheKey: 'instructor:projects',
+  });
 
   const now = new Date();
   const withState = (projects ?? []).map((project) => ({
@@ -43,6 +45,7 @@ export default function InstructorDashboard() {
   const closedItems = withState.filter((item) => item.state === 'CLOSED');
   const totalTeams = (projects ?? []).reduce((sum, p) => sum + p.teamCount, 0);
   const totalStudents = (projects ?? []).reduce((sum, p) => sum + p.studentCount, 0);
+  const totalOpenReports = (projects ?? []).reduce((sum, p) => sum + p.openReportCount, 0);
   const nextDeadline = [...openItems]
     .sort(
       (a, b) =>
@@ -80,6 +83,7 @@ export default function InstructorDashboard() {
               </p>
               <p className="text-xs text-text-muted">
                 {upcomingItems.length} upcoming · {closedItems.length} closed
+                {totalOpenReports > 0 ? ` · ${totalOpenReports} open reports` : ''}
               </p>
             </Card>
             <Card padding="md" className="flex min-h-[120px] flex-col justify-between gap-2">
@@ -146,6 +150,16 @@ export default function InstructorDashboard() {
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h3 className="text-lg font-medium text-text-primary">{project.title}</h3>
                         <StatusBadge start={project.evalStartDate} end={project.evalEndDate} />
+                        {project.openReportCount > 0 && (
+                          <Link
+                            to={`/instructor/projects/${project.id}/reports`}
+                            className="inline-flex items-center gap-1 rounded-full bg-status-danger-soft px-2.5 py-1 text-xs font-semibold text-status-danger-ink transition hover:opacity-90"
+                          >
+                            <Flag className="h-3 w-3" aria-hidden="true" />
+                            {project.openReportCount}{' '}
+                            {project.openReportCount === 1 ? 'report' : 'reports'}
+                          </Link>
+                        )}
                       </div>
                       <p className="text-sm text-text-muted">
                         {project.teamCount} {project.teamCount === 1 ? 'team' : 'teams'} ·{' '}

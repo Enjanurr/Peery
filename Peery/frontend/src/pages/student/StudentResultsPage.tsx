@@ -1,18 +1,22 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, EyeOff, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, EyeOff, Flag, Lock, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { getEvaluationWindow } from '../../api/evaluationApi.ts';
-import { getMyGrade } from '../../api/gradeApi.ts';
-import { getMyResults } from '../../api/resultsApi.ts';
+import { getResultsView } from '../../api/resultsApi.ts';
+import Button from '../../components/Button.tsx';
 import Card from '../../components/Card.tsx';
 import CommentList from '../../components/CommentList.tsx';
 import CriterionBreakdown from '../../components/CriterionBreakdown.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
+import ReportGradingDialog from '../../components/ReportGradingDialog.tsx';
 import { Badge } from '../../components/StatusBadge.tsx';
+import StudentReportsSection from '../../components/StudentReportsSection.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { EvaluationWindow } from '../../types/evaluation.ts';
-import type { StudentGrade } from '../../types/grades.ts';
-import type { StudentResultSummaryDTO } from '../../types/results.ts';
+import type { StudentGradingReport } from '../../types/report.ts';
+import type { StudentResultsView } from '../../types/results.ts';
+import { invalidateCache } from '../../utils/apiCache.ts';
 import { formatDateTime } from '../../utils/dates.ts';
 import { formatPercentExact } from '../../utils/grades.ts';
 import { parsePositiveIntParam } from '../../utils/params.ts';
@@ -20,14 +24,14 @@ import { isResultsLocked } from '../../utils/resultsErrors.ts';
 import { formatPercent, formatScore } from '../../utils/scores.ts';
 
 type LoadState =
-  | { kind: 'ready'; summary: StudentResultSummaryDTO; grade: StudentGrade }
+  | { kind: 'ready'; view: StudentResultsView }
   | { kind: 'locked'; evalWindow: EvaluationWindow };
 
 /** A 422 RESULTS_NOT_AVAILABLE is an expected state, not an error: show the window instead. */
 async function loadResults(projectId: number): Promise<LoadState> {
   try {
-    const [summary, grade] = await Promise.all([getMyResults(projectId), getMyGrade(projectId)]);
-    return { kind: 'ready', summary, grade };
+    const view = await getResultsView(projectId);
+    return { kind: 'ready', view };
   } catch (err) {
     if (isResultsLocked(err)) {
       return { kind: 'locked', evalWindow: await getEvaluationWindow(projectId) };
@@ -82,9 +86,11 @@ function ResultsSkeleton() {
 export default function StudentResultsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = parsePositiveIntParam(projectId);
+  const [reportOpen, setReportOpen] = useState<boolean>(false);
 
-  const { data, loading, error, reload } = useAsyncData(() => loadResults(id!), [id], {
+  const { data, loading, error, reload, setData } = useAsyncData(() => loadResults(id!), [id], {
     enabled: id !== null,
+    cacheKey: id !== null ? `student:results:${id}` : undefined,
   });
 
   if (id === null) {
@@ -160,7 +166,7 @@ export default function StudentResultsPage() {
     );
   }
 
-  const { summary, grade } = data;
+  const { summary, grade, reports, teammates } = data.view;
   const visible = summary.visibility === 'AVAILABLE';
   const uniformMax =
     summary.criteria.length > 0 &&
@@ -168,17 +174,41 @@ export default function StudentResultsPage() {
       ? summary.criteria[0].maxScore
       : null;
 
+  const handleReportCreated = (created: StudentGradingReport): void => {
+    setData((prev) => {
+      if (!prev || prev.kind !== 'ready') return prev;
+      return {
+        ...prev,
+        view: {
+          ...prev.view,
+          reports: [created, ...prev.view.reports],
+        },
+      };
+    });
+    invalidateCache(`student:evals:${id}`);
+    invalidateCache(`instructor:reports:${id}`);
+    invalidateCache('instructor:projects');
+  };
+
   return (
     <DashboardLayout
       title="Your teamwork, in perspective."
       subtitle={`${summary.projectTitle} · Team ${summary.teamName}`}
       breadcrumb="Student workspace  /  My results"
-      headerAction={backAction}
+      headerAction={
+        <div className="flex flex-wrap items-center gap-2">
+          {backAction}
+          <Button variant="secondary" onClick={() => setReportOpen(true)}>
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            Report grading concern
+          </Button>
+        </div>
+      }
     >
       {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
 
       <div className="mt-6 space-y-6">
-        {/* Released Banner (Figma 141:21565) */}
+        {/* Released Banner */}
         <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-status-success/30 bg-status-success-soft p-4 text-status-success-ink">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">
@@ -191,7 +221,7 @@ export default function StudentResultsPage() {
           </div>
         </div>
 
-        {/* KPI Stat Cards — strictly real backend values, no fabricated team average or override reason */}
+        {/* KPI Stat Cards */}
         {(grade.finalPercent !== null || visible) && (
           <section aria-label="Score summary" className="grid gap-4 sm:grid-cols-3">
             {grade.finalPercent !== null && (
@@ -240,6 +270,24 @@ export default function StudentResultsPage() {
           </section>
         )}
 
+        {/* Instructor Override Reason */}
+        {grade.adjusted && grade.reason && (
+          <Card
+            as="section"
+            padding="md"
+            className="flex items-start gap-3 border-border-brand bg-brand-soft text-brand-ink"
+          >
+            <MessageSquare className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">
+                Instructor adjustment reason
+                {grade.adjustedAt ? ` · ${formatDateTime(grade.adjustedAt)}` : ''}
+              </p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed">{grade.reason}</p>
+            </div>
+          </Card>
+        )}
+
         {/* Anonymity Withheld State (< 2 responses) */}
         {!visible ? (
           <Card padding="lg" className="flex items-start gap-3.5">
@@ -254,7 +302,6 @@ export default function StudentResultsPage() {
             </div>
           </Card>
         ) : (
-          /* 2-Column Results Detail matching Figma 141:21580 */
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
             <Card padding="md" className="space-y-5">
               <div className="space-y-0.5">
@@ -272,7 +319,22 @@ export default function StudentResultsPage() {
             </section>
           </div>
         )}
+
+        <StudentReportsSection
+          reports={reports}
+          canReport
+          onOpenReport={() => setReportOpen(true)}
+        />
       </div>
+
+      {reportOpen && (
+        <ReportGradingDialog
+          projectId={id}
+          teammates={teammates}
+          onCreated={handleReportCreated}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </DashboardLayout>
   );
 }

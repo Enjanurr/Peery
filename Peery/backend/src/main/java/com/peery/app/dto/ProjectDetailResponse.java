@@ -12,6 +12,8 @@ public record ProjectDetailResponse(
         long teamCount,
         long studentCount,
         Instant createdAt,
-        List<TeamResponse> teams
+        List<TeamResponse> teams,
+        boolean hasGradeOverrides,
+        long openReportCount
 ) {
 }

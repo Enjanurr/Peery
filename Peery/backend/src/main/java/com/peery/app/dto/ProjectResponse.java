@@ -10,6 +10,7 @@ public record ProjectResponse(
         Instant evalEndDate,
         long teamCount,
         long studentCount,
-        Instant createdAt
+        Instant createdAt,
+        long openReportCount
 ) {
 }

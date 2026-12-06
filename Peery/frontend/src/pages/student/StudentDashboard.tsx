@@ -50,7 +50,9 @@ function DashboardSkeleton() {
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const { data: projects, loading, error, reload } = useAsyncData(listMyProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listMyProjects, [], {
+    cacheKey: 'student:projects',
+  });
 
   const firstName = firstNameOf(user?.fullName);
   const now = new Date();
@@ -299,7 +301,7 @@ export default function StudentDashboard() {
                           to={`/student/projects/${project.id}/evaluations`}
                           className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] border border-transparent px-3.5 py-2 text-sm font-medium text-text-muted transition hover:bg-surface-base hover:text-text-primary"
                         >
-                          My submissions
+                          Review evaluations
                         </Link>
                       )}
                       <Link

@@ -11,6 +11,7 @@ import {
 import * as authApi from '../api/authApi.ts';
 import { LOGOUT_EVENT, TOKEN_KEY } from '../api/axiosClient.ts';
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types/auth.ts';
+import { clearApiCache } from '../utils/apiCache.ts';
 import { parseApiError } from '../utils/errors.ts';
 
 export interface AuthContextValue {
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // The axios interceptor fires this when a protected call returns 401.
   useEffect(() => {
     const handleForcedLogout = () => {
+      clearApiCache();
       setUser(null);
       setSessionError('');
     };
@@ -83,6 +85,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const startSession = useCallback(({ token, user: sessionUser }: AuthResponse): User => {
+    clearApiCache();
     localStorage.setItem(TOKEN_KEY, token);
     setUser(sessionUser);
     setSessionError('');
@@ -103,6 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const logout = useCallback((): void => {
+    clearApiCache();
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
     setSessionError('');

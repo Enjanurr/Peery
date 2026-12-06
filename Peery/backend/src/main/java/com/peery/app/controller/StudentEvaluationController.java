@@ -2,9 +2,11 @@ package com.peery.app.controller;
 
 import com.peery.app.dto.CreateEvaluationRequest;
 import com.peery.app.dto.CriterionResponse;
+import com.peery.app.dto.EvaluateTeammateViewResponse;
 import com.peery.app.dto.EvaluationResponse;
 import com.peery.app.dto.EvaluationWindowResponse;
 import com.peery.app.dto.PendingEvaluationsResponse;
+import com.peery.app.dto.StudentEvaluationsViewResponse;
 import com.peery.app.dto.UpdateEvaluationRequest;
 import com.peery.app.service.EvaluationService;
 import jakarta.validation.Valid;
@@ -31,6 +33,19 @@ public class StudentEvaluationController {
 
     public StudentEvaluationController(EvaluationService evaluationService) {
         this.evaluationService = evaluationService;
+    }
+
+    @GetMapping("/projects/{projectId}/evaluations-view")
+    public StudentEvaluationsViewResponse evaluationsView(@PathVariable("projectId") Long projectId,
+                                                          Authentication authentication) {
+        return evaluationService.getEvaluationsView(authentication.getName(), projectId);
+    }
+
+    @GetMapping("/projects/{projectId}/evaluate/{evaluateeId}")
+    public EvaluateTeammateViewResponse evaluateTeammateView(@PathVariable("projectId") Long projectId,
+                                                             @PathVariable("evaluateeId") Long evaluateeId,
+                                                             Authentication authentication) {
+        return evaluationService.getEvaluateTeammateView(authentication.getName(), projectId, evaluateeId);
     }
 
     @GetMapping("/projects/{projectId}/evaluation-window")

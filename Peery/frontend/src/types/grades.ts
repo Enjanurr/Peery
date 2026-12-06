@@ -67,11 +67,12 @@ export interface RevokePayload {
   reason: string;
 }
 
-/** A student's own grade. There is no reason field by design. */
+/** A student's own grade. Includes the instructor's adjustment reason when overridden. */
 export interface StudentGrade {
   projectId: number;
   computedPercent: number | null;
   finalPercent: number | null;
   adjusted: boolean;
   adjustedAt: string | null;
+  reason: string | null;
 }

@@ -20,6 +20,11 @@ public interface TeamMemberRepository extends JpaRepository<TeamMemberEntity, Lo
 
     Optional<TeamMemberEntity> findByProjectIdAndStudentId(Long projectId, Long studentId);
 
+    @Query("select m from TeamMemberEntity m join fetch m.team t join fetch t.project p "
+            + "where m.projectId = :projectId and m.student.id = :studentId")
+    Optional<TeamMemberEntity> findByProjectIdAndStudentIdWithTeamAndProject(
+            @Param("projectId") Long projectId, @Param("studentId") Long studentId);
+
     @Query("select m from TeamMemberEntity m join fetch m.student s "
             + "where m.projectId = :projectId order by s.fullName")
     List<TeamMemberEntity> findByProjectIdWithStudent(@Param("projectId") Long projectId);

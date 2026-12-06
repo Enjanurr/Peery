@@ -1,12 +1,17 @@
 import { ArrowLeft, BarChart3, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getEvaluationWindow, getPendingEvaluations } from '../../api/evaluationApi.ts';
+import { getEvaluationsView } from '../../api/evaluationApi.ts';
 import Card from '../../components/Card.tsx';
 import DeadlineBanner from '../../components/DeadlineBanner.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
+import ReportGradingDialog from '../../components/ReportGradingDialog.tsx';
+import StudentReportsSection from '../../components/StudentReportsSection.tsx';
 import TeammateCard from '../../components/TeammateCard.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
+import type { StudentGradingReport } from '../../types/report.ts';
+import { invalidateCache } from '../../utils/apiCache.ts';
 import { parsePositiveIntParam } from '../../utils/params.ts';
 
 function EvaluationsSkeleton() {
@@ -24,7 +29,10 @@ function EvaluationsSkeleton() {
         </div>
         <div className="space-y-3 pt-2">
           {[0, 1, 2].map((row) => (
-            <div key={row} className="h-14 w-full animate-pulse rounded-[var(--radius-control)] bg-surface-elevated" />
+            <div
+              key={row}
+              className="h-14 w-full animate-pulse rounded-[var(--radius-control)] bg-surface-elevated"
+            />
           ))}
         </div>
       </Card>
@@ -35,11 +43,15 @@ function EvaluationsSkeleton() {
 export default function EvaluationDashboardPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const id = parsePositiveIntParam(projectId);
+  const [reportOpen, setReportOpen] = useState<boolean>(false);
 
-  const { data, loading, error, reload } = useAsyncData(
-    () => Promise.all([getEvaluationWindow(id!), getPendingEvaluations(id!)]),
+  const { data, loading, error, reload, setData } = useAsyncData(
+    () => getEvaluationsView(id!),
     [id],
-    { enabled: id !== null },
+    {
+      enabled: id !== null,
+      cacheKey: id !== null ? `student:evals:${id}` : undefined,
+    },
   );
 
   if (id === null) {
@@ -77,21 +89,41 @@ export default function EvaluationDashboardPage() {
         breadcrumb="Student workspace  /  Evaluations"
         headerAction={backAction}
       >
-        <ErrorAlert message={error || 'Could not load your evaluations.'} onRetry={reload} className="mt-6" />
+        <ErrorAlert
+          message={error || 'Could not load your evaluations.'}
+          onRetry={reload}
+          className="mt-6"
+        />
       </DashboardLayout>
     );
   }
 
-  const [evalWindow, pending] = data;
+  const { window: evalWindow, pending, reports } = data;
   const percent =
     pending.totalCount === 0 ? 0 : Math.round((pending.completedCount / pending.totalCount) * 100);
   const pendingList = pending.teammates.filter((t) => t.status !== 'SUBMITTED');
   const completedList = pending.teammates.filter((t) => t.status === 'SUBMITTED');
+  const canReport = evalWindow.state === 'OPEN' || evalWindow.state === 'CLOSED';
+  const teammateOptions = pending.teammates.map((t) => ({
+    id: t.evaluateeId,
+    fullName: t.evaluateeName,
+  }));
+
+  const handleReportCreated = (created: StudentGradingReport): void => {
+    setData((prev) => (prev ? { ...prev, reports: [created, ...prev.reports] } : prev));
+    invalidateCache(`student:results:${id}`);
+    invalidateCache(`instructor:reports:${id}`);
+    invalidateCache('instructor:projects');
+  };
 
   return (
     <DashboardLayout
-      title="Evaluations"
-      subtitle="Submit or update your confidential evaluation for each teammate."
+      title={evalWindow.state === 'CLOSED' ? 'Review evaluations' : 'Evaluations'}
+      subtitle={
+        evalWindow.state === 'CLOSED'
+          ? 'Review the peer evaluations you submitted for your teammates.'
+          : 'Submit or update your confidential evaluation for each teammate.'
+      }
       breadcrumb="Student workspace  /  Evaluations"
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +145,7 @@ export default function EvaluationDashboardPage() {
       <div className="mt-6 space-y-5">
         <DeadlineBanner evalWindow={evalWindow} />
 
-        {/* Project Evaluations Card (Figma 154:29074) */}
+        {/* Project Evaluations Card */}
         <Card padding="md" className="space-y-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 text-xs">
@@ -187,7 +219,13 @@ export default function EvaluationDashboardPage() {
           )}
         </Card>
 
-        {/* Privacy Notice (Figma 154:29154) */}
+        <StudentReportsSection
+          reports={reports}
+          canReport={canReport}
+          onOpenReport={() => setReportOpen(true)}
+        />
+
+        {/* Privacy Notice */}
         <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-border-brand bg-brand-soft p-4 text-[13px] text-brand-ink">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
@@ -196,6 +234,15 @@ export default function EvaluationDashboardPage() {
           </p>
         </div>
       </div>
+
+      {reportOpen && (
+        <ReportGradingDialog
+          projectId={id}
+          teammates={teammateOptions}
+          onCreated={handleReportCreated}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </DashboardLayout>
   );
 }

@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class JwtAuthFilterTest {
@@ -33,6 +35,7 @@ class JwtAuthFilterTest {
 
     private JwtTokenProvider tokenProvider;
     private UserRepository userRepository;
+    private UserAuthCache userAuthCache;
     private JwtAuthFilter filter;
 
     @BeforeEach
@@ -40,7 +43,8 @@ class JwtAuthFilterTest {
         SecurityContextHolder.clearContext();
         tokenProvider = new JwtTokenProvider(SECRET, 60);
         userRepository = mock(UserRepository.class);
-        filter = new JwtAuthFilter(tokenProvider, userRepository);
+        userAuthCache = new UserAuthCache();
+        filter = new JwtAuthFilter(tokenProvider, userRepository, userAuthCache);
     }
 
     @AfterEach
@@ -108,6 +112,29 @@ class JwtAuthFilterTest {
 
         runFilter(legacy);
 
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void cachesUserLookupAcrossRequestsAndRespectsEviction() throws Exception {
+        UserEntity user = userWithId(10L, "alice@school.edu", RoleEntity.INSTRUCTOR);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(user));
+
+        String token = tokenProvider.generateToken(10L, "alice@school.edu", RoleEntity.INSTRUCTOR);
+        runFilter(token);
+        SecurityContextHolder.clearContext();
+        runFilter(token);
+
+        verify(userRepository, times(1)).findById(10L);
+
+        // Simulate an email change followed by immediate cache eviction
+        UserEntity renamed = userWithId(10L, "alice.new@school.edu", RoleEntity.INSTRUCTOR);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(renamed));
+        userAuthCache.evict(10L);
+        SecurityContextHolder.clearContext();
+        runFilter(token);
+
+        verify(userRepository, times(2)).findById(10L);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 

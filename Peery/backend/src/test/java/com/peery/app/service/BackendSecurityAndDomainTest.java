@@ -5,6 +5,7 @@ import com.peery.app.dto.LoginRequest;
 import com.peery.app.dto.ProjectRequest;
 import com.peery.app.dto.ProjectResponse;
 import com.peery.app.dto.RegisterRequest;
+import com.peery.app.dto.ReopenProjectRequest;
 import com.peery.app.dto.ScoreInput;
 import com.peery.app.dto.UpdateEvaluationRequest;
 import com.peery.app.dto.UpdateProfileRequest;
@@ -17,6 +18,7 @@ import com.peery.app.exception.ApiError;
 import com.peery.app.exception.ApiException;
 import com.peery.app.exception.GlobalExceptionHandler;
 import com.peery.app.repository.GradeOverrideRepository;
+import com.peery.app.repository.GradingReportRepository;
 import com.peery.app.repository.PasswordResetTokenRepository;
 import com.peery.app.repository.ProjectRepository;
 import com.peery.app.repository.TeamMemberRepository;
@@ -25,6 +27,7 @@ import com.peery.app.repository.UserAccountRepository;
 import com.peery.app.repository.UserProfileRepository;
 import com.peery.app.repository.UserRepository;
 import com.peery.app.security.JwtTokenProvider;
+import com.peery.app.security.UserAuthCache;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -97,7 +100,9 @@ class BackendSecurityAndDomainTest {
                 mock(TeamMemberRepository.class),
                 userRepo,
                 mock(GradeOverrideRepository.class),
-                new EvaluationWindowPolicy(FIXED_CLOCK));
+                mock(GradingReportRepository.class),
+                new EvaluationWindowPolicy(FIXED_CLOCK),
+                new UserAuthCache());
 
         ApiException ex = assertThrows(ApiException.class,
                 () -> service.listStudents("stale@school.edu"));
@@ -225,7 +230,7 @@ class BackendSecurityAndDomainTest {
     // ------------------------------------------------------------------ M-6
 
     @Test
-    void projectUpdateBlocksReopeningClosedProjectAndLocksWindowWithOverrides() {
+    void closedProjectCanBeReopenedViaUpdateOrReopenWhilePreservingMinutePrecisionEdits() {
         UserEntity instructor = userWithId(1L, "prof@school.edu", RoleEntity.INSTRUCTOR);
         Instant pastStart = NOW.minus(7, ChronoUnit.DAYS).plusSeconds(17);
         Instant pastEnd = NOW.minus(1, ChronoUnit.DAYS).plusSeconds(42);
@@ -237,30 +242,17 @@ class BackendSecurityAndDomainTest {
         TeamRepository teamRepo = mock(TeamRepository.class);
         TeamMemberRepository memberRepo = mock(TeamMemberRepository.class);
         GradeOverrideRepository overrideRepo = mock(GradeOverrideRepository.class);
+        GradingReportRepository reportRepo = mock(GradingReportRepository.class);
 
         when(userRepo.findByEmail("prof@school.edu")).thenReturn(Optional.of(instructor));
         when(projectRepo.findByIdAndInstructorId(100L, 1L)).thenReturn(Optional.of(closedProject));
+        when(overrideRepo.existsByProjectId(100L)).thenReturn(true);
 
         ProjectService service = new ProjectService(
-                projectRepo, teamRepo, memberRepo, userRepo, overrideRepo,
-                new EvaluationWindowPolicy(FIXED_CLOCK));
+                projectRepo, teamRepo, memberRepo, userRepo, overrideRepo, reportRepo,
+                new EvaluationWindowPolicy(FIXED_CLOCK), new UserAuthCache());
 
-        // 1. Attempting to reopen a CLOSED project fails with 409 PROJECT_ALREADY_CLOSED
-        ApiException reopenEx = assertThrows(ApiException.class, () -> service.update(
-                "prof@school.edu", 100L,
-                new ProjectRequest("Sprint 1", "desc", NOW.minus(1, ChronoUnit.HOURS), NOW.plus(3, ChronoUnit.DAYS))));
-        assertEquals(HttpStatus.CONFLICT, reopenEx.getStatus());
-        assertEquals("PROJECT_ALREADY_CLOSED", reopenEx.getCode());
-
-        // 2. When overrides exist, changing closed dates fails with 409 EVALUATION_WINDOW_LOCKED
-        when(overrideRepo.existsByProjectId(100L)).thenReturn(true);
-        ApiException lockedEx = assertThrows(ApiException.class, () -> service.update(
-                "prof@school.edu", 100L,
-                new ProjectRequest("Sprint 1", "desc", NOW.minus(8, ChronoUnit.DAYS), NOW.minus(2, ChronoUnit.DAYS))));
-        assertEquals(HttpStatus.CONFLICT, lockedEx.getStatus());
-        assertEquals("EVALUATION_WINDOW_LOCKED", lockedEx.getCode());
-
-        // 3. Editing only title/description via minute-precision form succeeds and preserves exact timestamps
+        // 1. Editing only title/description via minute-precision form preserves exact timestamps
         ProjectResponse edited = service.update(
                 "prof@school.edu", 100L,
                 new ProjectRequest("Sprint 1 (Final)", "updated desc",
@@ -269,6 +261,32 @@ class BackendSecurityAndDomainTest {
         assertEquals("Sprint 1 (Final)", edited.title());
         assertEquals(pastStart, edited.evalStartDate());
         assertEquals(pastEnd, edited.evalEndDate());
+
+        // 2. Reopening via dedicated endpoint rejects non-future deadlines
+        ApiException pastReopen = assertThrows(ApiException.class, () -> service.reopen(
+                "prof@school.edu", 100L, new ReopenProjectRequest(NOW.minus(1, ChronoUnit.HOURS))));
+        assertEquals(HttpStatus.BAD_REQUEST, pastReopen.getStatus());
+        assertEquals("DEADLINE_MUST_BE_FUTURE", pastReopen.getCode());
+
+        // 3. Reopening via dedicated endpoint extends deadline even when overrides exist
+        Instant newEnd = NOW.plus(4, ChronoUnit.DAYS);
+        ProjectResponse reopened = service.reopen("prof@school.edu", 100L, new ReopenProjectRequest(newEnd));
+        assertEquals(newEnd, reopened.evalEndDate());
+        assertEquals(pastStart, reopened.evalStartDate());
+
+        // 4. Reopening an already-open project fails with 409 PROJECT_NOT_CLOSED
+        ApiException alreadyOpen = assertThrows(ApiException.class, () -> service.reopen(
+                "prof@school.edu", 100L, new ReopenProjectRequest(NOW.plus(5, ChronoUnit.DAYS))));
+        assertEquals(HttpStatus.CONFLICT, alreadyOpen.getStatus());
+        assertEquals("PROJECT_NOT_CLOSED", alreadyOpen.getCode());
+
+        // 5. Reopening a closed project via PUT update also succeeds
+        ReflectionTestUtils.setField(closedProject, "evalEndDate", pastEnd);
+        Instant updatedEnd = NOW.plus(3, ChronoUnit.DAYS);
+        ProjectResponse reopenedViaUpdate = service.update(
+                "prof@school.edu", 100L,
+                new ProjectRequest("Sprint 1 (Reopened)", "desc", NOW.minus(1, ChronoUnit.HOURS), updatedEnd));
+        assertEquals(updatedEnd, reopenedViaUpdate.evalEndDate());
     }
 
     @Test
@@ -285,7 +303,8 @@ class BackendSecurityAndDomainTest {
 
         ProjectService service = new ProjectService(
                 projectRepo, mock(TeamRepository.class), mock(TeamMemberRepository.class),
-                userRepo, mock(GradeOverrideRepository.class), new EvaluationWindowPolicy(FIXED_CLOCK));
+                userRepo, mock(GradeOverrideRepository.class), mock(GradingReportRepository.class),
+                new EvaluationWindowPolicy(FIXED_CLOCK), new UserAuthCache());
 
         Instant closedStart = NOW.minus(2, ChronoUnit.DAYS);
         Instant closedEnd = NOW.minus(1, ChronoUnit.HOURS);

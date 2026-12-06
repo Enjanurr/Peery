@@ -228,7 +228,7 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     expect(history).toHaveLength(0);
   });
 
-  it('6. applies an override and shows students only the adjusted flag, never the reason', async () => {
+  it('6. applies an override and shows students the adjusted flag and reason', async () => {
     setAuthToken(instructor.token);
     const saved = await gradeApi.setOverride(projectId, studentA.user.id, { overridePercent: 88.5, reason: REASON });
     expect(saved.action).toBe('SET');
@@ -245,17 +245,16 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     expect(a?.computedPercent).toBe(100);
     expect(a?.overrideReason).toBe(REASON);
 
-    // A has too few responses, so Phase 4 hides her results, but the instructor's grade still reaches her
+    // A has too few responses, so Phase 4 hides her results, but the instructor's grade and reason still reach her
     setAuthToken(studentA.token);
     const grade = await gradeApi.getMyGrade(projectId);
     expect(grade.adjusted).toBe(true);
     expect(grade.finalPercent).toBe(88.5);
     expect(grade.computedPercent).toBeNull();
+    expect(grade.reason).toBe(REASON);
     expect(Object.keys(grade).sort()).toEqual(
-      ['adjusted', 'adjustedAt', 'computedPercent', 'finalPercent', 'projectId'].sort(),
+      ['adjusted', 'adjustedAt', 'computedPercent', 'finalPercent', 'projectId', 'reason'].sort(),
     );
-    expect(JSON.stringify(grade)).not.toContain('Adjusted after reviewing');
-    expect(JSON.stringify(grade).toLowerCase()).not.toContain('reason');
 
     const results = await resultsApi.getMyResults(projectId);
     expect(results.visibility).toBe('INSUFFICIENT_RESPONSES');
@@ -266,6 +265,7 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     expect(bGrade.adjusted).toBe(false);
     expect(bGrade.computedPercent).toBe(62.5);
     expect(bGrade.finalPercent).toBe(62.5);
+    expect(bGrade.reason).toBeNull();
   });
 
   it('7. keeps an append-only history, newest first, and revoking restores the computed grade', async () => {
@@ -289,6 +289,7 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     const grade = await gradeApi.getMyGrade(projectId);
     expect(grade.adjusted).toBe(false);
     expect(grade.finalPercent).toBeNull(); // hidden results and no override: nothing to show
+    expect(grade.reason).toBeNull();
 
     setAuthToken(instructor.token);
     await expectApiError(
@@ -298,10 +299,14 @@ describe('Phase 5: attribution view and reason-required grade overrides against 
     );
   });
 
-  it('8. blocks reopening a closed window, then 404s cleanly after project deletion', async () => {
-    await expectApiError(setWindow(-3600e3, 8 * DAY), 409, 'PROJECT_ALREADY_CLOSED');
-
+  it('8. allows reopening a closed window, then 404s cleanly after project deletion', async () => {
     setAuthToken(instructor.token);
+    const reopened = await projectApi.reopenProject(
+      projectId,
+      new Date(Date.now() + 8 * DAY).toISOString(),
+    );
+    expect(new Date(reopened.evalEndDate).getTime()).toBeGreaterThan(Date.now());
+
     await projectApi.deleteProject(projectId);
     await expectApiError(gradeApi.getOverrideHistory(projectId, studentA.user.id), 404, 'PROJECT_NOT_FOUND');
   });

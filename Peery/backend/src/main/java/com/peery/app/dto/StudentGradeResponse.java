@@ -5,9 +5,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 
 /**
- * A student's own final grade. Deliberately has NO reason field: instructors' override reasons
- * often refer to raters, so they stay instructor-only. computedPercent is null whenever
- * the Phase 4 anonymity threshold would hide the student's results.
+ * A student's own final grade. When adjusted is true, reason holds the instructor's
+ * explanation for the override; computedPercent is null whenever the Phase 4 anonymity
+ * threshold would hide the student's results.
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record StudentGradeResponse(
@@ -15,6 +15,7 @@ public record StudentGradeResponse(
         Double computedPercent,
         Double finalPercent,
         boolean adjusted,
-        Instant adjustedAt
+        Instant adjustedAt,
+        String reason
 ) {
 }

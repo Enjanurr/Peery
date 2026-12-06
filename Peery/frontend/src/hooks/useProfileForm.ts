@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TOKEN_KEY } from '../api/axiosClient.ts';
 import { updateProfile } from '../api/profileApi.ts';
 import type { Profile, UpdateProfilePayload } from '../types/profile.ts';
+import { setCached } from '../utils/apiCache.ts';
 import { getProfileErrorMessage } from '../utils/profileErrors.ts';
 import { useAuth } from './useAuth.ts';
 
@@ -80,6 +81,7 @@ export function useProfileForm(profile: Profile) {
           logout();
         }, 2500);
       } else {
+        setCached('profile', result.profile);
         setSuccess('Profile saved.');
         setCurrentPassword('');
         if (payload.fullName !== profile.fullName) {

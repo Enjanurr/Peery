@@ -2,6 +2,7 @@ package com.peery.app.service;
 
 import com.peery.app.dto.CreateEvaluationRequest;
 import com.peery.app.dto.CriterionResponse;
+import com.peery.app.dto.EvaluateTeammateViewResponse;
 import com.peery.app.dto.EvaluationResponse;
 import com.peery.app.dto.EvaluationState;
 import com.peery.app.dto.EvaluationStatus;
@@ -10,6 +11,8 @@ import com.peery.app.dto.PendingEvaluationsResponse;
 import com.peery.app.dto.PendingTeammateResponse;
 import com.peery.app.dto.ScoreInput;
 import com.peery.app.dto.ScoreResponse;
+import com.peery.app.dto.StudentEvaluationsViewResponse;
+import com.peery.app.dto.StudentGradingReportResponse;
 import com.peery.app.dto.UpdateEvaluationRequest;
 import com.peery.app.entity.CriterionEntity;
 import com.peery.app.entity.EvaluationEntity;
@@ -19,9 +22,12 @@ import com.peery.app.entity.TeamMemberEntity;
 import com.peery.app.entity.UserEntity;
 import com.peery.app.exception.ApiException;
 import com.peery.app.repository.EvaluationRepository;
+import com.peery.app.repository.GradingReportRepository;
 import com.peery.app.repository.ProjectRepository;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -42,12 +48,18 @@ public class EvaluationService {
     private record Membership(UserEntity user, ProjectEntity project, TeamMemberEntity member) {
     }
 
+    /** Read-only membership resolved from userId without necessarily loading a UserEntity. */
+    private record MembershipRef(Long userId, ProjectEntity project, TeamMemberEntity member) {
+    }
+
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final EvaluationRepository evaluationRepository;
     private final CriterionService criterionService;
     private final EvaluationWindowPolicy windowPolicy;
+    private final UserAuthCache userAuthCache;
+    private final GradingReportRepository gradingReportRepository;
 
     public EvaluationService(UserRepository userRepository,
                              ProjectRepository projectRepository,
@@ -55,72 +67,104 @@ public class EvaluationService {
                              EvaluationRepository evaluationRepository,
                              CriterionService criterionService,
                              EvaluationWindowPolicy windowPolicy) {
+        this(userRepository, projectRepository, teamMemberRepository, evaluationRepository,
+                criterionService, windowPolicy, new UserAuthCache(), null);
+    }
+
+    @Autowired
+    public EvaluationService(UserRepository userRepository,
+                             ProjectRepository projectRepository,
+                             TeamMemberRepository teamMemberRepository,
+                             EvaluationRepository evaluationRepository,
+                             CriterionService criterionService,
+                             EvaluationWindowPolicy windowPolicy,
+                             UserAuthCache userAuthCache,
+                             GradingReportRepository gradingReportRepository) {
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.evaluationRepository = evaluationRepository;
         this.criterionService = criterionService;
         this.windowPolicy = windowPolicy;
+        this.userAuthCache = userAuthCache;
+        this.gradingReportRepository = gradingReportRepository;
     }
 
     // ---------------------------------------------------------------- reads
 
     @Transactional(readOnly = true)
     public EvaluationWindowResponse getWindow(String email, Long projectId) {
-        Membership me = requireMembership(email, projectId);
-        ProjectEntity project = me.project();
-        return new EvaluationWindowResponse(
-                project.getId(),
-                project.getEvalStartDate(),
-                project.getEvalEndDate(),
-                windowPolicy.stateOf(project),
-                windowPolicy.now());
+        MembershipRef me = requireMembershipRef(email, projectId);
+        return toWindowResponse(me.project());
     }
 
     /** Not read-only: the first read of a project's rubric seeds the defaults. */
     @Transactional
     public List<CriterionResponse> getCriteria(String email, Long projectId) {
-        Membership me = requireMembership(email, projectId);
-        return criterionService.getOrSeed(me.project().getId()).stream()
-                .map(c -> new CriterionResponse(
-                        c.getId(), c.getName(), c.getDescription(), c.getMinScore(), c.getMaxScore()))
-                .toList();
+        MembershipRef me = requireMembershipRef(email, projectId);
+        return toCriterionResponses(criterionService.getOrSeed(me.project().getId()));
     }
 
     @Transactional(readOnly = true)
     public PendingEvaluationsResponse getPending(String email, Long projectId) {
-        Membership me = requireMembership(email, projectId);
-        Long myId = me.user().getId();
-        Long teamId = me.member().getTeam().getId();
+        MembershipRef me = requireMembershipRef(email, projectId);
+        return buildPending(projectId, me.userId(), me.member().getTeam().getId());
+    }
 
-        Map<Long, Long> evaluationIdByEvaluatee = new HashMap<>();
-        for (EvaluationEntity evaluation : evaluationRepository.findByProjectIdAndEvaluatorId(projectId, myId)) {
-            evaluationIdByEvaluatee.put(evaluation.getEvaluatee().getId(), evaluation.getId());
+    @Transactional(readOnly = true)
+    public StudentEvaluationsViewResponse getEvaluationsView(String email, Long projectId) {
+        MembershipRef me = requireMembershipRef(email, projectId);
+        EvaluationWindowResponse window = toWindowResponse(me.project());
+        PendingEvaluationsResponse pending = buildPending(projectId, me.userId(), me.member().getTeam().getId());
+        List<StudentGradingReportResponse> reports = gradingReportRepository == null
+                ? List.of()
+                : gradingReportRepository.findMineWithDetails(projectId, me.userId()).stream()
+                        .map(GradingReportService::toStudentResponse)
+                        .toList();
+        return new StudentEvaluationsViewResponse(window, pending, reports);
+    }
+
+    @Transactional
+    public EvaluateTeammateViewResponse getEvaluateTeammateView(String email, Long projectId, Long evaluateeId) {
+        MembershipRef me = requireMembershipRef(email, projectId);
+        EvaluationWindowResponse window = toWindowResponse(me.project());
+        List<CriterionResponse> criteria = toCriterionResponses(criterionService.getOrSeed(projectId));
+
+        if (evaluateeId.equals(me.userId())) {
+            return new EvaluateTeammateViewResponse(window, criteria, null, null);
         }
 
-        List<PendingTeammateResponse> teammates = teamMemberRepository.findByTeamIdWithStudent(teamId).stream()
-                .filter(m -> !m.getStudent().getId().equals(myId))
-                .map(m -> {
-                    Long evaluationId = evaluationIdByEvaluatee.get(m.getStudent().getId());
-                    return new PendingTeammateResponse(
-                            m.getStudent().getId(),
-                            m.getStudent().getFullName(),
-                            evaluationId == null ? EvaluationStatus.NOT_STARTED : EvaluationStatus.SUBMITTED,
-                            evaluationId);
-                })
-                .toList();
+        Long teamId = me.member().getTeam().getId();
+        TeamMemberEntity target = teamMemberRepository.findByProjectIdAndStudentId(projectId, evaluateeId)
+                .filter(m -> m.getTeam().getId().equals(teamId))
+                .orElse(null);
 
-        long completed = teammates.stream().filter(t -> t.status() == EvaluationStatus.SUBMITTED).count();
-        return new PendingEvaluationsResponse(projectId, completed, teammates.size(), teammates);
+        if (target == null) {
+            return new EvaluateTeammateViewResponse(window, criteria, null, null);
+        }
+
+        boolean editable = window.state() == EvaluationState.OPEN;
+        EvaluationResponse evaluation = evaluationRepository
+                .findByPairingWithDetails(projectId, me.userId(), evaluateeId)
+                .map(e -> toResponse(e, editable))
+                .orElse(null);
+
+        PendingTeammateResponse teammate = new PendingTeammateResponse(
+                target.getStudent().getId(),
+                target.getStudent().getFullName(),
+                evaluation == null ? EvaluationStatus.NOT_STARTED : EvaluationStatus.SUBMITTED,
+                evaluation == null ? null : evaluation.id());
+
+        return new EvaluateTeammateViewResponse(window, criteria, teammate, evaluation);
     }
 
     /** Evaluations the caller has GIVEN. There is intentionally no way to list evaluations received. */
     @Transactional(readOnly = true)
     public List<EvaluationResponse> getMine(String email, Long projectId) {
-        Membership me = requireMembership(email, projectId);
+        MembershipRef me = requireMembershipRef(email, projectId);
         boolean editable = windowPolicy.stateOf(me.project()) == EvaluationState.OPEN;
 
-        return evaluationRepository.findMineWithDetails(projectId, me.user().getId()).stream()
+        return evaluationRepository.findMineWithDetails(projectId, me.userId()).stream()
                 .sorted(Comparator.comparing(e -> e.getEvaluatee().getFullName()))
                 .map(e -> toResponse(e, editable))
                 .toList();
@@ -128,8 +172,8 @@ public class EvaluationService {
 
     @Transactional(readOnly = true)
     public EvaluationResponse getOne(String email, Long evaluationId) {
-        UserEntity user = currentUser(email);
-        EvaluationEntity evaluation = evaluationRepository.findOwnedWithDetails(evaluationId, user.getId())
+        Long userId = currentUserId(email);
+        EvaluationEntity evaluation = evaluationRepository.findOwnedWithDetails(evaluationId, userId)
                 .orElseThrow(EvaluationService::evaluationNotFound);
         boolean editable = windowPolicy.stateOf(evaluation.getProject()) == EvaluationState.OPEN;
         return toResponse(evaluation, editable);
@@ -199,10 +243,68 @@ public class EvaluationService {
 
     // -------------------------------------------------------------- helpers
 
+    private PendingEvaluationsResponse buildPending(Long projectId, Long myId, Long teamId) {
+        Map<Long, Long> evaluationIdByEvaluatee = new HashMap<>();
+        for (EvaluationEntity evaluation : evaluationRepository.findByProjectIdAndEvaluatorId(projectId, myId)) {
+            evaluationIdByEvaluatee.put(evaluation.getEvaluatee().getId(), evaluation.getId());
+        }
+
+        List<PendingTeammateResponse> teammates = teamMemberRepository.findByTeamIdWithStudent(teamId).stream()
+                .filter(m -> !m.getStudent().getId().equals(myId))
+                .map(m -> {
+                    Long evaluationId = evaluationIdByEvaluatee.get(m.getStudent().getId());
+                    return new PendingTeammateResponse(
+                            m.getStudent().getId(),
+                            m.getStudent().getFullName(),
+                            evaluationId == null ? EvaluationStatus.NOT_STARTED : EvaluationStatus.SUBMITTED,
+                            evaluationId);
+                })
+                .toList();
+
+        long completed = teammates.stream().filter(t -> t.status() == EvaluationStatus.SUBMITTED).count();
+        return new PendingEvaluationsResponse(projectId, completed, teammates.size(), teammates);
+    }
+
+    private EvaluationWindowResponse toWindowResponse(ProjectEntity project) {
+        return new EvaluationWindowResponse(
+                project.getId(),
+                project.getEvalStartDate(),
+                project.getEvalEndDate(),
+                windowPolicy.stateOf(project),
+                windowPolicy.now());
+    }
+
+    private static List<CriterionResponse> toCriterionResponses(List<CriterionEntity> criteria) {
+        return criteria.stream()
+                .map(c -> new CriterionResponse(
+                        c.getId(), c.getName(), c.getDescription(), c.getMinScore(), c.getMaxScore()))
+                .toList();
+    }
+
+    private Long currentUserId(String email) {
+        return userAuthCache.findIdByEmail(email)
+                .orElseGet(() -> currentUser(email).getId());
+    }
+
     private UserEntity currentUser(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
+    }
+
+    private MembershipRef requireMembershipRef(String email, Long projectId) {
+        Long userId = currentUserId(email);
+        TeamMemberEntity member = teamMemberRepository
+                .findByProjectIdAndStudentIdWithTeamAndProject(projectId, userId)
+                .orElseThrow(() -> {
+                    if (!projectRepository.existsById(projectId)) {
+                        return new ApiException(
+                                HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "Project not found");
+                    }
+                    return new ApiException(
+                            HttpStatus.FORBIDDEN, "NOT_TEAM_MEMBER", "You are not on a team in this project");
+                });
+        return new MembershipRef(userId, member.getTeam().getProject(), member);
     }
 
     private Membership requireMembership(String email, Long projectId) {

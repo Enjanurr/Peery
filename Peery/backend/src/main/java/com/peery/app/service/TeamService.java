@@ -14,6 +14,8 @@ import com.peery.app.exception.ApiException;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.TeamRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,27 +36,41 @@ public class TeamService {
     private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
     private final EvaluationWindowPolicy windowPolicy;
+    private final UserAuthCache userAuthCache;
 
     public TeamService(ProjectService projectService,
                        TeamRepository teamRepository,
                        TeamMemberRepository teamMemberRepository,
                        UserRepository userRepository,
                        EvaluationWindowPolicy windowPolicy) {
+        this(projectService, teamRepository, teamMemberRepository, userRepository, windowPolicy, new UserAuthCache());
+    }
+
+    @Autowired
+    public TeamService(ProjectService projectService,
+                       TeamRepository teamRepository,
+                       TeamMemberRepository teamMemberRepository,
+                       UserRepository userRepository,
+                       EvaluationWindowPolicy windowPolicy,
+                       UserAuthCache userAuthCache) {
         this.projectService = projectService;
         this.teamRepository = teamRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.userRepository = userRepository;
         this.windowPolicy = windowPolicy;
+        this.userAuthCache = userAuthCache;
     }
 
     /** All teams belonging to projects owned by the signed-in instructor, with full rosters. */
     @Transactional(readOnly = true)
     public List<InstructorTeamOverviewResponse> listInstructorTeams(String email) {
-        UserEntity instructor = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
+        Long instructorId = userAuthCache.findIdByEmail(email)
+                .orElseGet(() -> userRepository.findByEmail(email)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"))
+                        .getId());
 
-        List<TeamEntity> teams = teamRepository.findByProjectInstructorIdWithProject(instructor.getId());
+        List<TeamEntity> teams = teamRepository.findByProjectInstructorIdWithProject(instructorId);
         if (teams.isEmpty()) {
             return List.of();
         }

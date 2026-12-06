@@ -11,6 +11,8 @@ import com.peery.app.repository.PasswordResetTokenRepository;
 import com.peery.app.repository.UserAccountRepository;
 import com.peery.app.repository.UserProfileRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +32,7 @@ public class ProfileService {
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final UserAuthCache userAuthCache;
 
     public ProfileService(UserRepository userRepository,
                           UserAccountRepository accountRepository,
@@ -37,12 +40,25 @@ public class ProfileService {
                           PasswordResetTokenRepository tokenRepository,
                           PasswordEncoder passwordEncoder,
                           Clock clock) {
+        this(userRepository, accountRepository, profileRepository, tokenRepository,
+                passwordEncoder, clock, new UserAuthCache());
+    }
+
+    @Autowired
+    public ProfileService(UserRepository userRepository,
+                          UserAccountRepository accountRepository,
+                          UserProfileRepository profileRepository,
+                          PasswordResetTokenRepository tokenRepository,
+                          PasswordEncoder passwordEncoder,
+                          Clock clock,
+                          UserAuthCache userAuthCache) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.profileRepository = profileRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.userAuthCache = userAuthCache;
     }
 
     @Transactional(readOnly = true)
@@ -107,6 +123,7 @@ public class ProfileService {
         String department = role == RoleEntity.INSTRUCTOR ? clean(request.department()) : null;
 
         profileRepository.upsert(userId, studentNumber, program, employeeCode, department, now);
+        userAuthCache.evict(userId);
 
         return new UpdateProfileResponse(
                 new ProfileResponse(userId, newEmail, fullName, role, studentNumber, program, employeeCode, department),

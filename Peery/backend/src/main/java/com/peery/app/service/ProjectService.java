@@ -5,6 +5,7 @@ import com.peery.app.dto.ProjectCountRow;
 import com.peery.app.dto.ProjectDetailResponse;
 import com.peery.app.dto.ProjectRequest;
 import com.peery.app.dto.ProjectResponse;
+import com.peery.app.dto.ReopenProjectRequest;
 import com.peery.app.dto.StudentSummaryResponse;
 import com.peery.app.dto.TeamResponse;
 import com.peery.app.entity.ProjectEntity;
@@ -14,10 +15,13 @@ import com.peery.app.entity.TeamMemberEntity;
 import com.peery.app.entity.UserEntity;
 import com.peery.app.exception.ApiException;
 import com.peery.app.repository.GradeOverrideRepository;
+import com.peery.app.repository.GradingReportRepository;
 import com.peery.app.repository.ProjectRepository;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.TeamRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,27 +42,34 @@ public class ProjectService {
     private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
     private final GradeOverrideRepository gradeOverrideRepository;
+    private final GradingReportRepository gradingReportRepository;
     private final EvaluationWindowPolicy windowPolicy;
+    private final UserAuthCache userAuthCache;
 
+    @Autowired
     public ProjectService(ProjectRepository projectRepository,
                           TeamRepository teamRepository,
                           TeamMemberRepository teamMemberRepository,
                           UserRepository userRepository,
                           GradeOverrideRepository gradeOverrideRepository,
-                          EvaluationWindowPolicy windowPolicy) {
+                          GradingReportRepository gradingReportRepository,
+                          EvaluationWindowPolicy windowPolicy,
+                          UserAuthCache userAuthCache) {
         this.projectRepository = projectRepository;
         this.teamRepository = teamRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.userRepository = userRepository;
         this.gradeOverrideRepository = gradeOverrideRepository;
+        this.gradingReportRepository = gradingReportRepository;
         this.windowPolicy = windowPolicy;
+        this.userAuthCache = userAuthCache;
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> list(String email) {
-        UserEntity instructor = currentUser(email);
+        Long instructorId = currentUserId(email);
         List<ProjectEntity> projects =
-                projectRepository.findByInstructorIdOrderByCreatedAtDesc(instructor.getId());
+                projectRepository.findByInstructorIdOrderByCreatedAtDesc(instructorId);
         if (projects.isEmpty()) {
             return List.of();
         }
@@ -66,11 +77,13 @@ public class ProjectService {
         List<Long> ids = projects.stream().map(ProjectEntity::getId).toList();
         Map<Long, Long> teamCounts = toMap(teamRepository.countByProjectIds(ids));
         Map<Long, Long> studentCounts = toMap(teamMemberRepository.countByProjectIds(ids));
+        Map<Long, Long> openReportCounts = toMap(gradingReportRepository.countOpenByProjectIds(ids));
 
         return projects.stream()
                 .map(p -> toResponse(p,
                         teamCounts.getOrDefault(p.getId(), 0L),
-                        studentCounts.getOrDefault(p.getId(), 0L)))
+                        studentCounts.getOrDefault(p.getId(), 0L),
+                        openReportCounts.getOrDefault(p.getId(), 0L)))
                 .toList();
     }
 
@@ -80,6 +93,8 @@ public class ProjectService {
 
         List<TeamEntity> teams = teamRepository.findByProjectIdOrderByNameAsc(projectId);
         List<TeamMemberEntity> members = teamMemberRepository.findByProjectIdWithStudent(projectId);
+        boolean hasOverrides = gradeOverrideRepository.existsByProjectId(projectId);
+        long openReportCount = gradingReportRepository.countOpenByProjectId(projectId);
 
         Map<Long, List<StudentSummaryResponse>> membersByTeam = new HashMap<>();
         for (TeamMemberEntity member : members) {
@@ -102,7 +117,9 @@ public class ProjectService {
                 teams.size(),
                 members.size(),
                 project.getCreatedAt(),
-                teamResponses);
+                teamResponses,
+                hasOverrides,
+                openReportCount);
     }
 
     @Transactional
@@ -117,7 +134,7 @@ public class ProjectService {
                 request.evalStartDate(),
                 request.evalEndDate());
 
-        return toResponse(projectRepository.save(project), 0, 0);
+        return toResponse(projectRepository.save(project), 0, 0, 0);
     }
 
     @Transactional
@@ -130,20 +147,10 @@ public class ProjectService {
         boolean datesChanged = !sameMinute(nextStart, project.getEvalStartDate())
                 || !sameMinute(nextEnd, project.getEvalEndDate());
 
-        if (windowPolicy.stateOf(project) == EvaluationState.CLOSED) {
-            if (windowPolicy.stateOf(nextStart, nextEnd) != EvaluationState.CLOSED) {
-                throw new ApiException(HttpStatus.CONFLICT, "PROJECT_ALREADY_CLOSED",
-                        "A closed evaluation window cannot be reopened");
-            }
-            if (gradeOverrideRepository.existsByProjectId(projectId)) {
-                if (datesChanged) {
-                    throw new ApiException(HttpStatus.CONFLICT, "EVALUATION_WINDOW_LOCKED",
-                            "Evaluation dates cannot be changed after grade overrides have been recorded");
-                }
-                // Preserve exact stored timestamps when only title/description is edited via minute-precision inputs.
-                nextStart = project.getEvalStartDate();
-                nextEnd = project.getEvalEndDate();
-            }
+        // Preserve exact stored timestamps when only title/description is edited via minute-precision inputs.
+        if (!datesChanged) {
+            nextStart = project.getEvalStartDate();
+            nextEnd = project.getEvalEndDate();
         }
 
         project.update(
@@ -154,7 +161,34 @@ public class ProjectService {
 
         return toResponse(project,
                 teamRepository.countByProjectId(projectId),
-                teamMemberRepository.countByProjectId(projectId));
+                teamMemberRepository.countByProjectId(projectId),
+                gradingReportRepository.countOpenByProjectId(projectId));
+    }
+
+    @Transactional
+    public ProjectResponse reopen(String email, Long projectId, ReopenProjectRequest request) {
+        ProjectEntity project = getOwnedProject(email, projectId);
+        if (windowPolicy.stateOf(project) != EvaluationState.CLOSED) {
+            throw new ApiException(HttpStatus.CONFLICT, "PROJECT_NOT_CLOSED",
+                    "Only closed projects can be reopened");
+        }
+        Instant nextEnd = request.evalEndDate();
+        if (!nextEnd.isAfter(windowPolicy.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DEADLINE_MUST_BE_FUTURE",
+                    "New evaluation deadline must be in the future");
+        }
+        if (!nextEnd.isAfter(project.getEvalStartDate())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE",
+                    "Evaluation deadline must be after the start date");
+        }
+
+        // Preserve evalStartDate, existing evaluations, and append-only grade_overrides audit history.
+        project.update(project.getTitle(), project.getDescription(), project.getEvalStartDate(), nextEnd);
+
+        return toResponse(project,
+                teamRepository.countByProjectId(projectId),
+                teamMemberRepository.countByProjectId(projectId),
+                gradingReportRepository.countOpenByProjectId(projectId));
     }
 
     @Transactional
@@ -165,7 +199,7 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public List<StudentSummaryResponse> listStudents(String email) {
-        currentUser(email);
+        currentUserId(email);
         return userRepository.findByRoleOrderByFullNameAsc(RoleEntity.STUDENT).stream()
                 .map(StudentSummaryResponse::from)
                 .toList();
@@ -177,10 +211,15 @@ public class ProjectService {
      */
     @Transactional(readOnly = true)
     public ProjectEntity getOwnedProject(String email, Long projectId) {
-        UserEntity instructor = currentUser(email);
-        return projectRepository.findByIdAndInstructorId(projectId, instructor.getId())
+        Long instructorId = currentUserId(email);
+        return projectRepository.findByIdAndInstructorId(projectId, instructorId)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "Project not found"));
+    }
+
+    private Long currentUserId(String email) {
+        return userAuthCache.findIdByEmail(email)
+                .orElseGet(() -> currentUser(email).getId());
     }
 
     private UserEntity currentUser(String email) {
@@ -212,7 +251,10 @@ public class ProjectService {
         return rows.stream().collect(Collectors.toMap(ProjectCountRow::projectId, ProjectCountRow::total));
     }
 
-    private static ProjectResponse toResponse(ProjectEntity p, long teamCount, long studentCount) {
+    private static ProjectResponse toResponse(ProjectEntity p,
+                                              long teamCount,
+                                              long studentCount,
+                                              long openReportCount) {
         return new ProjectResponse(
                 p.getId(),
                 p.getTitle(),
@@ -221,6 +263,7 @@ public class ProjectService {
                 p.getEvalEndDate(),
                 teamCount,
                 studentCount,
-                p.getCreatedAt());
+                p.getCreatedAt(),
+                openReportCount);
     }
 }

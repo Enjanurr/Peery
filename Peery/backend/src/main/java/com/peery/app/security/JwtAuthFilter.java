@@ -21,9 +21,8 @@ import java.util.List;
 /**
  * Reads "Authorization: Bearer <jwt>", validates signature/expiry and confirms the
  * token's uid, email, and role still match the live user record before populating
- * the SecurityContext. A missing, invalid, or stale token (e.g., after an email change
- * or account removal) leaves the request unauthenticated so the AuthenticationEntryPoint
- * answers 401 for protected routes.
+ * the SecurityContext. Uses a short-lived UserAuthCache to avoid repeating the same
+ * user query on every request.
  */
 public class JwtAuthFilter extends OncePerRequestFilter {
 
@@ -32,10 +31,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final UserRepository userRepository;
+    private final UserAuthCache userAuthCache;
 
     public JwtAuthFilter(JwtTokenProvider tokenProvider, UserRepository userRepository) {
+        this(tokenProvider, userRepository, new UserAuthCache());
+    }
+
+    public JwtAuthFilter(JwtTokenProvider tokenProvider,
+                         UserRepository userRepository,
+                         UserAuthCache userAuthCache) {
         this.tokenProvider = tokenProvider;
         this.userRepository = userRepository;
+        this.userAuthCache = userAuthCache;
     }
 
     @Override
@@ -53,14 +60,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 String role = claims.get("role", String.class);
 
                 if (userId != null && email != null && role != null) {
-                    userRepository.findById(userId)
-                            .filter(user -> user.getEmail().equals(email)
-                                    && user.getRole().name().equals(role))
+                    userAuthCache.getOrLoad(userId, () -> userRepository.findById(userId))
+                            .filter(user -> user.email().equals(email)
+                                    && user.role().name().equals(role))
                             .ifPresent(user -> {
                                 var authentication = new UsernamePasswordAuthenticationToken(
-                                        user.getEmail(),
+                                        user.email(),
                                         null,
-                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())));
                                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                                 SecurityContextHolder.getContext().setAuthentication(authentication);
                             });

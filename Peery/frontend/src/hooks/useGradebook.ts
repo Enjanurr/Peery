@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { getGradebook, revokeOverride, setOverride } from '../api/gradeApi.ts';
 import type { OverrideFormValues } from '../components/OverrideDialog.tsx';
-import type { GradebookRow } from '../types/grades.ts';
+import type { GradeOverride, GradebookRow } from '../types/grades.ts';
+import { invalidateCache } from '../utils/apiCache.ts';
 import { useAsyncData } from './useAsyncData.ts';
 
 export interface GradebookDialogState {
@@ -9,15 +10,30 @@ export interface GradebookDialogState {
   row: GradebookRow;
 }
 
+function applyOverrideToRow(row: GradebookRow, saved: GradeOverride): GradebookRow {
+  const overridden = saved.action === 'SET';
+  return {
+    ...row,
+    overridden,
+    overridePercent: overridden ? saved.overridePercent : null,
+    finalPercent: overridden ? saved.overridePercent : row.computedPercent,
+    overriddenAt: overridden ? saved.createdAt : null,
+    overrideReason: overridden ? saved.reason : null,
+  };
+}
+
 /**
  * Headless state & override mutation controller for the instructor gradebook.
- * Keeps append-only override submission, revocation, and audit history cache-busting isolated from table JSX.
+ * Updates the affected row in place after a successful override or revocation.
  */
 export function useGradebook(projectId: number | null) {
-  const { data, loading, error, reload } = useAsyncData(
+  const { data, loading, error, reload, setData } = useAsyncData(
     () => getGradebook(projectId!),
     [projectId],
-    { enabled: projectId !== null },
+    {
+      enabled: projectId !== null,
+      cacheKey: projectId !== null ? `instructor:gradebook:${projectId}` : undefined,
+    },
   );
 
   const [dialog, setDialog] = useState<GradebookDialogState | null>(null);
@@ -41,16 +57,28 @@ export function useGradebook(projectId: number | null) {
   const submitOverride = useCallback(
     async (values: OverrideFormValues): Promise<void> => {
       if (projectId === null || !dialog) return;
-      if (dialog.mode === 'set') {
-        await setOverride(projectId, dialog.row.studentId, values);
-      } else {
-        await revokeOverride(projectId, dialog.row.studentId, { reason: values.reason });
-      }
+      const targetStudentId = dialog.row.studentId;
+      const saved =
+        dialog.mode === 'set'
+          ? await setOverride(projectId, targetStudentId, values)
+          : await revokeOverride(projectId, targetStudentId, { reason: values.reason });
+
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              rows: prev.rows.map((r) =>
+                r.studentId === targetStudentId ? applyOverrideToRow(r, saved) : r,
+              ),
+            }
+          : prev,
+      );
+      invalidateCache(`instructor:project:${projectId}`);
+      invalidateCache(`student:results:${projectId}`);
       setDialog(null);
       setHistoryVersion((v) => v + 1);
-      reload();
     },
-    [projectId, dialog, reload],
+    [projectId, dialog, setData],
   );
 
   return {

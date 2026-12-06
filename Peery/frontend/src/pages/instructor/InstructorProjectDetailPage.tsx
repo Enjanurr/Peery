@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Button from '../../components/Button.tsx';
@@ -7,11 +7,12 @@ import ConfirmDialog from '../../components/ConfirmDialog.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
 import ProjectForm from '../../components/ProjectForm.tsx';
 import ProjectTabs from '../../components/ProjectTabs.tsx';
+import ReopenProjectDialog from '../../components/ReopenProjectDialog.tsx';
 import StatusBadge from '../../components/StatusBadge.tsx';
 import TeamPanel from '../../components/TeamPanel.tsx';
 import { useProjectDetail } from '../../hooks/useProjectDetail.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
-import { formatDateTime } from '../../utils/dates.ts';
+import { formatDateTime, getEvaluationState } from '../../utils/dates.ts';
 import { parsePositiveIntParam } from '../../utils/params.ts';
 
 type PendingConfirm =
@@ -57,6 +58,7 @@ export default function InstructorProjectDetailPage() {
     busy,
     actionError,
     updateProjectDetails,
+    reopenProjectDetails,
     removeProject,
     submitNewTeam,
     removeTeam,
@@ -65,6 +67,7 @@ export default function InstructorProjectDetailPage() {
   } = useProjectDetail(id);
 
   const [confirmState, setConfirmState] = useState<PendingConfirm | null>(null);
+  const [reopenOpen, setReopenOpen] = useState<boolean>(false);
 
   if (id === null) {
     return <Navigate to="/instructor/projects" replace />;
@@ -113,6 +116,8 @@ export default function InstructorProjectDetailPage() {
     );
   }
 
+  const isClosed = getEvaluationState(project.evalStartDate, project.evalEndDate) === 'CLOSED';
+
   return (
     <DashboardLayout
       title={project.title}
@@ -120,7 +125,7 @@ export default function InstructorProjectDetailPage() {
       breadcrumb="Instructor workspace  /  Projects"
       headerAction={backAction}
     >
-      <ProjectTabs projectId={id} active="overview" />
+      <ProjectTabs projectId={id} active="overview" openReportCount={project.openReportCount} />
 
       {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
 
@@ -140,6 +145,7 @@ export default function InstructorProjectDetailPage() {
             <h2 className="text-lg font-medium text-text-primary">Edit project details</h2>
             <ProjectForm
               initial={project}
+              hasGradeOverrides={project.hasGradeOverrides}
               submitLabel="Save changes"
               onSubmit={updateProjectDetails}
               onCancel={() => setEditing(false)}
@@ -158,6 +164,12 @@ export default function InstructorProjectDetailPage() {
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {isClosed && (
+                <Button variant="primary" onClick={() => setReopenOpen(true)} disabled={busy}>
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  Reopen project
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => setEditing(true)} disabled={busy}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Edit
@@ -240,6 +252,15 @@ export default function InstructorProjectDetailPage() {
         onConfirm={() => void handleConfirmedDelete()}
         onCancel={() => setConfirmState(null)}
       />
+
+      {reopenOpen && (
+        <ReopenProjectDialog
+          projectTitle={project.title}
+          hasGradeOverrides={project.hasGradeOverrides}
+          onSubmit={reopenProjectDetails}
+          onClose={() => setReopenOpen(false)}
+        />
+      )}
     </DashboardLayout>
   );
 }

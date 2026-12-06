@@ -21,10 +21,12 @@ export interface Project {
   teamCount: number;
   studentCount: number;
   createdAt: string;
+  openReportCount: number;
 }
 
 export interface ProjectDetail extends Project {
   teams: Team[];
+  hasGradeOverrides: boolean;
 }
 
 export interface ProjectPayload {

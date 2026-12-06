@@ -1,4 +1,4 @@
-import { ArrowRight, Plus, Users } from 'lucide-react';
+import { ArrowRight, Flag, Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createProject, listInstructorProjects } from '../../api/projectApi.ts';
@@ -10,6 +10,7 @@ import ProjectForm from '../../components/ProjectForm.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
 import type { ProjectPayload } from '../../types/project.ts';
+import { invalidateCache } from '../../utils/apiCache.ts';
 
 function ProjectsSkeleton() {
   return (
@@ -31,11 +32,14 @@ function ProjectsSkeleton() {
 
 export default function InstructorProjectsPage() {
   const navigate = useNavigate();
-  const { data: projects, loading, error, reload } = useAsyncData(listInstructorProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listInstructorProjects, [], {
+    cacheKey: 'instructor:projects',
+  });
   const [showForm, setShowForm] = useState<boolean>(false);
 
   const handleCreate = async (payload: ProjectPayload): Promise<void> => {
     const created = await createProject(payload);
+    invalidateCache('instructor:projects');
     navigate(`/instructor/projects/${created.id}`);
   };
 
@@ -93,11 +97,23 @@ export default function InstructorProjectsPage() {
                 evalEndDate={project.evalEndDate}
               >
                 <div className="space-y-4">
-                  <p className="flex items-center gap-1.5 text-sm text-text-primary">
-                    <Users className="h-4 w-4 text-brand" aria-hidden="true" />
-                    {project.teamCount} {project.teamCount === 1 ? 'team' : 'teams'} ·{' '}
-                    {project.studentCount} {project.studentCount === 1 ? 'student' : 'students'}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-sm text-text-primary">
+                      <Users className="h-4 w-4 text-brand" aria-hidden="true" />
+                      {project.teamCount} {project.teamCount === 1 ? 'team' : 'teams'} ·{' '}
+                      {project.studentCount} {project.studentCount === 1 ? 'student' : 'students'}
+                    </p>
+                    {project.openReportCount > 0 && (
+                      <Link
+                        to={`/instructor/projects/${project.id}/reports`}
+                        className="inline-flex items-center gap-1 rounded-full bg-status-danger-soft px-2.5 py-1 text-xs font-semibold text-status-danger-ink transition hover:opacity-90"
+                      >
+                        <Flag className="h-3 w-3" aria-hidden="true" />
+                        {project.openReportCount}{' '}
+                        {project.openReportCount === 1 ? 'open report' : 'open reports'}
+                      </Link>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2.5">
                     <Link
                       to={`/instructor/projects/${project.id}`}

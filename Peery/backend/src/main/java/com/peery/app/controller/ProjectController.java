@@ -4,6 +4,7 @@ import com.peery.app.dto.InstructorTeamOverviewResponse;
 import com.peery.app.dto.ProjectDetailResponse;
 import com.peery.app.dto.ProjectRequest;
 import com.peery.app.dto.ProjectResponse;
+import com.peery.app.dto.ReopenProjectRequest;
 import com.peery.app.dto.StudentSummaryResponse;
 import com.peery.app.service.ProjectService;
 import com.peery.app.service.TeamService;
@@ -58,6 +59,13 @@ public class ProjectController {
                                   @Valid @RequestBody ProjectRequest request,
                                   Authentication authentication) {
         return projectService.update(authentication.getName(), projectId, request);
+    }
+
+    @PostMapping("/projects/{projectId}/reopen")
+    public ProjectResponse reopen(@PathVariable("projectId") Long projectId,
+                                  @Valid @RequestBody ReopenProjectRequest request,
+                                  Authentication authentication) {
+        return projectService.reopen(authentication.getName(), projectId, request);
     }
 
     @DeleteMapping("/projects/{projectId}")

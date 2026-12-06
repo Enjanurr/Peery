@@ -1,4 +1,5 @@
 import type { EvaluationState } from './project.ts';
+import type { StudentGradingReport } from './report.ts';
 
 export type EvaluationStatus = 'NOT_STARTED' | 'SUBMITTED';
 
@@ -69,4 +70,17 @@ export interface CreateEvaluationPayload extends EvaluationFormValues {
 
 export interface UpdateEvaluationPayload extends EvaluationFormValues {
   version: number;
+}
+
+export interface StudentEvaluationsView {
+  window: EvaluationWindow;
+  pending: PendingEvaluations;
+  reports: StudentGradingReport[];
+}
+
+export interface EvaluateTeammateView {
+  window: EvaluationWindow;
+  criteria: Criterion[];
+  teammate: PendingTeammate | null;
+  evaluation: Evaluation | null;
 }

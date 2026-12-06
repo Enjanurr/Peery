@@ -106,9 +106,13 @@ export default function OverrideDialog({
           <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-border-brand bg-brand-soft p-4 text-brand-ink">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="text-sm font-semibold">Instructor-only record</p>
+              <p className="text-sm font-semibold">
+                {mode === 'set' ? 'Shared with student' : 'Instructor audit record'}
+              </p>
               <p className="text-[13px]">
-                Students never see this reason. They only see that their grade was adjusted.
+                {mode === 'set'
+                  ? 'The student will see this reason alongside their adjusted grade. Avoid naming specific teammates so peer anonymity stays protected.'
+                  : 'Revoking restores the peer-computed score and removes the adjustment reason from the student\u2019s view. This revocation note stays in the audit history.'}
               </p>
             </div>
           </div>
@@ -159,7 +163,11 @@ export default function OverrideDialog({
           <TextareaField
             id="override-reason"
             label="Reason"
-            labelHint="(required, kept in the audit history)"
+            labelHint={
+              mode === 'set'
+                ? '(required, shown to the student and kept in audit history)'
+                : '(required, kept in the audit history)'
+            }
             rows={5}
             value={reason}
             onChange={(e) => setReason(e.target.value)}

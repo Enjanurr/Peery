@@ -1,6 +1,6 @@
 import { Lock, Search, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { getAttribution } from '../../api/gradeApi.ts';
 import Card from '../../components/Card.tsx';
 import ErrorAlert from '../../components/ErrorAlert.tsx';
@@ -72,12 +72,14 @@ function AttributionSkeleton() {
 
 export default function InstructorAttributionPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const [searchParams] = useSearchParams();
   const id = parsePositiveIntParam(projectId);
 
   const { data, loading, error, reload } = useAsyncData(() => loadAttribution(id!), [id], {
     enabled: id !== null,
+    cacheKey: id !== null ? `instructor:attribution:${id}` : undefined,
   });
-  const [filter, setFilter] = useState<string>('');
+  const [filter, setFilter] = useState<string>(() => searchParams.get('q') ?? '');
 
   if (id === null) {
     return <Navigate to="/instructor/projects" replace />;

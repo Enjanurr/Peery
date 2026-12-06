@@ -35,7 +35,9 @@ function ProfileSkeleton() {
 }
 
 export default function ProfilePage() {
-  const { data, loading, error, reload } = useAsyncData(getProfile, []);
+  const { data, loading, error, reload } = useAsyncData(getProfile, [], {
+    cacheKey: 'profile',
+  });
 
   if (loading && !data) {
     return (

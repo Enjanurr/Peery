@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Calendar, FolderKanban, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, BarChart3, Calendar, ClipboardCheck, FolderKanban, ShieldCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { listMyTeams } from '../../api/projectApi.ts';
 import Card from '../../components/Card.tsx';
@@ -36,7 +36,9 @@ function TeamsSkeleton() {
 
 export default function StudentTeamsPage() {
   const { user } = useAuth();
-  const { data: teams, loading, error, reload } = useAsyncData(listMyTeams, []);
+  const { data: teams, loading, error, reload } = useAsyncData(listMyTeams, [], {
+    cacheKey: 'student:teams',
+  });
 
   return (
     <DashboardLayout
@@ -135,8 +137,14 @@ export default function StudentTeamsPage() {
                     to={`/student/projects/${team.projectId}/evaluations`}
                     className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover sm:flex-none"
                   >
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    Evaluate teammates
+                    {team.evaluationState === 'CLOSED' ? (
+                      <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {team.evaluationState === 'CLOSED'
+                      ? 'Review evaluations'
+                      : 'Evaluate teammates'}
                   </Link>
                   <Link
                     to={`/student/projects/${team.projectId}/results`}

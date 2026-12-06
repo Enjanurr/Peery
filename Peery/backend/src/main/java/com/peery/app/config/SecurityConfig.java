@@ -5,6 +5,7 @@ import com.peery.app.security.JwtAuthFilter;
 import com.peery.app.security.JwtTokenProvider;
 import com.peery.app.security.RestAccessDeniedHandler;
 import com.peery.app.security.RestAuthenticationEntryPoint;
+import com.peery.app.security.UserAuthCache;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,6 +38,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtTokenProvider tokenProvider,
                                                    UserRepository userRepository,
+                                                   UserAuthCache userAuthCache,
                                                    RestAuthenticationEntryPoint entryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -54,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthFilter(tokenProvider, userRepository), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthFilter(tokenProvider, userRepository, userAuthCache), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

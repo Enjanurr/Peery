@@ -1,4 +1,6 @@
-import type { EvaluationState } from './project.ts';
+import type { StudentGrade } from './grades.ts';
+import type { EvaluationState, StudentSummary } from './project.ts';
+import type { StudentGradingReport } from './report.ts';
 
 export type ResultsVisibility = 'AVAILABLE' | 'INSUFFICIENT_RESPONSES';
 
@@ -52,4 +54,11 @@ export interface ProjectResults {
   evaluationState: EvaluationState;
   evalEndDate: string;
   teams: TeamResults[];
+}
+
+export interface StudentResultsView {
+  summary: StudentResultSummaryDTO;
+  grade: StudentGrade;
+  reports: StudentGradingReport[];
+  teammates: StudentSummary[];
 }

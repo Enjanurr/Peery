@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BarChart3, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, ClipboardCheck, ShieldCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { listMyProjects } from '../../api/projectApi.ts';
 import Card from '../../components/Card.tsx';
@@ -6,6 +6,7 @@ import ErrorAlert from '../../components/ErrorAlert.tsx';
 import ProjectCard from '../../components/ProjectCard.tsx';
 import { useAsyncData } from '../../hooks/useAsyncData.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
+import { getEvaluationState } from '../../utils/dates.ts';
 
 function initialsOf(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -37,7 +38,9 @@ function ProjectsSkeleton() {
 }
 
 export default function StudentProjectsPage() {
-  const { data: projects, loading, error, reload } = useAsyncData(listMyProjects, []);
+  const { data: projects, loading, error, reload } = useAsyncData(listMyProjects, [], {
+    cacheKey: 'student:projects',
+  });
 
   return (
     <DashboardLayout
@@ -70,7 +73,10 @@ export default function StudentProjectsPage() {
 
         {projects && projects.length > 0 && (
           <div className="grid gap-5 md:grid-cols-2">
-            {projects.map((project) => (
+            {projects.map((project) => {
+              const isClosed =
+                getEvaluationState(project.evalStartDate, project.evalEndDate) === 'CLOSED';
+              return (
               <ProjectCard
                 key={project.id}
                 title={project.title}
@@ -112,8 +118,12 @@ export default function StudentProjectsPage() {
                         to={`/student/projects/${project.id}/evaluations`}
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-brand bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:border-brand-hover hover:bg-brand-hover sm:flex-none"
                       >
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        Evaluate teammates
+                        {isClosed ? (
+                          <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        {isClosed ? 'Review evaluations' : 'Evaluate teammates'}
                       </Link>
                       <Link
                         to={`/student/projects/${project.id}/results`}
@@ -130,7 +140,8 @@ export default function StudentProjectsPage() {
                   </p>
                 )}
               </ProjectCard>
-            ))}
+              );
+            })}
           </div>
         )}
 

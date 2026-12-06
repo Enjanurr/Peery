@@ -21,8 +21,10 @@ import com.peery.app.exception.ApiException;
 import com.peery.app.repository.GradeOverrideRepository;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +50,7 @@ public class GradeService {
     private final ProjectService projectService;
     private final ResultsService resultsService;
     private final EvaluationWindowPolicy windowPolicy;
+    private final UserAuthCache userAuthCache;
 
     public GradeService(UserRepository userRepository,
                         TeamMemberRepository teamMemberRepository,
@@ -55,12 +58,25 @@ public class GradeService {
                         ProjectService projectService,
                         ResultsService resultsService,
                         EvaluationWindowPolicy windowPolicy) {
+        this(userRepository, teamMemberRepository, overrideRepository, projectService,
+                resultsService, windowPolicy, new UserAuthCache());
+    }
+
+    @Autowired
+    public GradeService(UserRepository userRepository,
+                        TeamMemberRepository teamMemberRepository,
+                        GradeOverrideRepository overrideRepository,
+                        ProjectService projectService,
+                        ResultsService resultsService,
+                        EvaluationWindowPolicy windowPolicy,
+                        UserAuthCache userAuthCache) {
         this.userRepository = userRepository;
         this.teamMemberRepository = teamMemberRepository;
         this.overrideRepository = overrideRepository;
         this.projectService = projectService;
         this.resultsService = resultsService;
         this.windowPolicy = windowPolicy;
+        this.userAuthCache = userAuthCache;
     }
 
     // ----------------------------------------------------------- instructor
@@ -109,7 +125,7 @@ public class GradeService {
                 instructor,
                 OverrideAction.SET,
                 request.overridePercent().setScale(2, RoundingMode.HALF_UP),
-                toDecimal(computedPercentOf(email, projectId, studentId)),
+                toDecimal(resultsService.getSingleStudentComputedPercent(projectId, studentId)),
                 reason,
                 windowPolicy.now()));
 
@@ -136,7 +152,7 @@ public class GradeService {
                 instructor,
                 OverrideAction.REVOKE,
                 null,
-                toDecimal(computedPercentOf(email, projectId, studentId)),
+                toDecimal(resultsService.getSingleStudentComputedPercent(projectId, studentId)),
                 reason,
                 windowPolicy.now()));
 
@@ -160,10 +176,14 @@ public class GradeService {
         // Reuses Phase 4's gates (404 project, 403 not on a team, 422 not yet released)
         // and its anonymity decision about whether the computed score may be shown.
         StudentResultSummaryDTO summary = resultsService.getStudentSummary(email, projectId);
-        UserEntity student = currentUser(email);
+        Long studentId = currentUserId(email);
+        return buildStudentGrade(projectId, studentId, summary);
+    }
 
+    @Transactional(readOnly = true)
+    public StudentGradeResponse buildStudentGrade(Long projectId, Long studentId, StudentResultSummaryDTO summary) {
         Optional<GradeOverrideEntity> latest = overrideRepository
-                .findFirstByProjectIdAndStudentIdOrderByIdDesc(projectId, student.getId());
+                .findFirstByProjectIdAndStudentIdOrderByIdDesc(projectId, studentId);
         boolean adjusted = latest.isPresent() && latest.get().getAction() == OverrideAction.SET;
 
         Double computed = summary.visibility() == ResultsVisibility.AVAILABLE ? summary.overallPercent() : null;
@@ -176,10 +196,16 @@ public class GradeService {
                 computed,
                 finalPercent,
                 adjusted,
-                adjusted ? latest.get().getCreatedAt() : null);
+                adjusted ? latest.get().getCreatedAt() : null,
+                adjusted ? latest.get().getReason() : null);
     }
 
     // -------------------------------------------------------------- helpers
+
+    private Long currentUserId(String email) {
+        return userAuthCache.findIdByEmail(email)
+                .orElseGet(() -> currentUser(email).getId());
+    }
 
     private UserEntity currentUser(String email) {
         return userRepository.findByEmail(email)
@@ -219,18 +245,6 @@ public class GradeService {
                     "Reason must be at most " + REASON_MAX + " characters");
         }
         return trimmed;
-    }
-
-    /** The Phase 4 computed percent for one student, or null when nothing has been scored. */
-    private Double computedPercentOf(String email, Long projectId, Long studentId) {
-        for (TeamResultsResponse team : resultsService.getProjectResults(email, projectId).teams()) {
-            for (MemberResultResponse member : team.members()) {
-                if (member.studentId().equals(studentId)) {
-                    return member.overallPercent();
-                }
-            }
-        }
-        return null;
     }
 
     private static BigDecimal toDecimal(Double value) {

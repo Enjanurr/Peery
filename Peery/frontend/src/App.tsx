@@ -12,6 +12,7 @@ import InstructorAttributionPage from './pages/instructor/InstructorAttributionP
 import InstructorGradebookPage from './pages/instructor/InstructorGradebookPage.tsx';
 import InstructorProjectDetailPage from './pages/instructor/InstructorProjectDetailPage.tsx';
 import InstructorProjectsPage from './pages/instructor/InstructorProjectsPage.tsx';
+import InstructorReportsPage from './pages/instructor/InstructorReportsPage.tsx';
 import InstructorResultsPage from './pages/instructor/InstructorResultsPage.tsx';
 import InstructorTeamsPage from './pages/instructor/InstructorTeamsPage.tsx';
 import EvaluateTeammatePage from './pages/student/EvaluateTeammatePage.tsx';
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/instructor/projects/:projectId/results" element={<InstructorResultsPage />} />
         <Route path="/instructor/projects/:projectId/attribution" element={<InstructorAttributionPage />} />
         <Route path="/instructor/projects/:projectId/grades" element={<InstructorGradebookPage />} />
+        <Route path="/instructor/projects/:projectId/reports" element={<InstructorReportsPage />} />
       </Route>
 
       <Route path="/" element={<RootRedirect />} />

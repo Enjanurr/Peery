@@ -19,6 +19,8 @@ import com.peery.app.repository.ProjectRepository;
 import com.peery.app.repository.ResultsRepository;
 import com.peery.app.repository.TeamMemberRepository;
 import com.peery.app.repository.UserRepository;
+import com.peery.app.security.UserAuthCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,13 @@ import java.util.Map;
 
 @Service
 public class ResultsService {
+
+    public record StudentSummaryContext(
+            Long studentId,
+            Long teamId,
+            StudentResultSummaryDTO summary
+    ) {
+    }
 
     /** Everything needed to aggregate one project, loaded in a handful of queries. */
     private record ProjectData(
@@ -67,6 +76,7 @@ public class ResultsService {
     private final ProjectService projectService;
     private final ScoreAggregator aggregator;
     private final int minResponses;
+    private final UserAuthCache userAuthCache;
 
     public ResultsService(UserRepository userRepository,
                           ProjectRepository projectRepository,
@@ -76,7 +86,23 @@ public class ResultsService {
                           EvaluationWindowPolicy windowPolicy,
                           ProjectService projectService,
                           ScoreAggregator aggregator,
-                          @Value("${peery.results.min-responses:2}") int minResponses) {
+                          int minResponses) {
+        this(userRepository, projectRepository, teamMemberRepository, criterionRepository,
+                resultsRepository, windowPolicy, projectService, aggregator, minResponses,
+                new UserAuthCache());
+    }
+
+    @Autowired
+    public ResultsService(UserRepository userRepository,
+                          ProjectRepository projectRepository,
+                          TeamMemberRepository teamMemberRepository,
+                          CriterionRepository criterionRepository,
+                          ResultsRepository resultsRepository,
+                          EvaluationWindowPolicy windowPolicy,
+                          ProjectService projectService,
+                          ScoreAggregator aggregator,
+                          @Value("${peery.results.min-responses:2}") int minResponses,
+                          UserAuthCache userAuthCache) {
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.teamMemberRepository = teamMemberRepository;
@@ -87,21 +113,31 @@ public class ResultsService {
         this.aggregator = aggregator;
         // With one response the average IS that person's rating, so 2 is the lowest safe value.
         this.minResponses = Math.max(2, minResponses);
+        this.userAuthCache = userAuthCache;
     }
 
     // -------------------------------------------------------------- student
 
     @Transactional(readOnly = true)
     public StudentResultSummaryDTO getStudentSummary(String email, Long projectId) {
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
-        ProjectEntity project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "Project not found"));
-        TeamMemberEntity member = teamMemberRepository.findByProjectIdAndStudentId(projectId, user.getId())
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.FORBIDDEN, "NOT_TEAM_MEMBER", "You are not on a team in this project"));
+        return getStudentSummaryContext(email, projectId).summary();
+    }
+
+    @Transactional(readOnly = true)
+    public StudentSummaryContext getStudentSummaryContext(String email, Long projectId) {
+        Long userId = currentUserId(email);
+        TeamMemberEntity member = teamMemberRepository
+                .findByProjectIdAndStudentIdWithTeamAndProject(projectId, userId)
+                .orElseThrow(() -> {
+                    if (!projectRepository.existsById(projectId)) {
+                        return new ApiException(HttpStatus.NOT_FOUND, "PROJECT_NOT_FOUND", "Project not found");
+                    }
+                    return new ApiException(HttpStatus.FORBIDDEN, "NOT_TEAM_MEMBER",
+                            "You are not on a team in this project");
+                });
+
+        TeamEntity team = member.getTeam();
+        ProjectEntity project = team.getProject();
 
         // Results are released only once the window is closed, so ratings cannot be gamed mid-evaluation.
         if (windowPolicy.stateOf(project) != EvaluationState.CLOSED) {
@@ -109,13 +145,10 @@ public class ResultsService {
                     "Results are released after the evaluation deadline (" + project.getEvalEndDate() + ")");
         }
 
-        String teamName = member.getTeam().getName();
-        Long userId = user.getId();
-        ProjectData data = load(projectId, false);   // never touches evaluator_id
-
-        long received = data.receivedBy(userId);
+        String teamName = team.getName();
+        long received = resultsRepository.receivedCountForEvaluatee(projectId, userId);
         if (received < minResponses) {
-            return new StudentResultSummaryDTO(
+            StudentResultSummaryDTO summary = new StudentResultSummaryDTO(
                     projectId, project.getTitle(), teamName,
                     ResultsVisibility.INSUFFICIENT_RESPONSES,
                     null, null, null,
@@ -123,12 +156,19 @@ public class ResultsService {
                     "Your results stay hidden until at least " + minResponses
                             + " teammates have evaluated you, so that no single rating can be traced to one person.",
                     project.getEvalEndDate());
+            return new StudentSummaryContext(userId, team.getId(), summary);
         }
 
-        ScoreAggregator.Aggregate aggregate = aggregator.aggregate(
-                data.criteria(), data.averagesFor(userId), data.commentsFor(userId));
+        List<ScoreAggregator.CriterionInfo> criteria = loadCriteria(projectId);
+        Map<Long, Double> averages = new HashMap<>();
+        for (CriterionAverageRow row : resultsRepository.averagesForEvaluatee(projectId, userId)) {
+            averages.put(row.criterionId(), row.average());
+        }
+        List<String> comments = resultsRepository.commentsForEvaluatee(projectId, userId);
 
-        return new StudentResultSummaryDTO(
+        ScoreAggregator.Aggregate aggregate = aggregator.aggregate(criteria, averages, comments);
+
+        StudentResultSummaryDTO summary = new StudentResultSummaryDTO(
                 projectId, project.getTitle(), teamName,
                 ResultsVisibility.AVAILABLE,
                 (int) received,
@@ -138,6 +178,20 @@ public class ResultsService {
                 aggregate.comments(),
                 null,
                 project.getEvalEndDate());
+        return new StudentSummaryContext(userId, team.getId(), summary);
+    }
+
+    @Transactional(readOnly = true)
+    public Double getSingleStudentComputedPercent(Long projectId, Long studentId) {
+        List<CriterionAverageRow> rows = resultsRepository.averagesForEvaluatee(projectId, studentId);
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<Long, Double> averages = new HashMap<>();
+        for (CriterionAverageRow row : rows) {
+            averages.put(row.criterionId(), row.average());
+        }
+        return aggregator.aggregate(loadCriteria(projectId), averages, List.of()).overallPercent();
     }
 
     // ----------------------------------------------------------- instructor
@@ -191,12 +245,25 @@ public class ResultsService {
 
     // -------------------------------------------------------------- helpers
 
+    private Long currentUserId(String email) {
+        return userAuthCache.findIdByEmail(email)
+                .orElseGet(() -> {
+                    UserEntity user = userRepository.findByEmail(email)
+                            .orElseThrow(() -> new ApiException(
+                                    HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "User no longer exists"));
+                    return user.getId();
+                });
+    }
+
+    private List<ScoreAggregator.CriterionInfo> loadCriteria(Long projectId) {
+        return criterionRepository.findByProjectIdOrderByDisplayOrderAscIdAsc(projectId).stream()
+                .map(c -> new ScoreAggregator.CriterionInfo(
+                        c.getId(), c.getName(), c.getMinScore(), c.getMaxScore()))
+                .toList();
+    }
+
     private ProjectData load(Long projectId, boolean withGivenCounts) {
-        List<ScoreAggregator.CriterionInfo> criteria =
-                criterionRepository.findByProjectIdOrderByDisplayOrderAscIdAsc(projectId).stream()
-                        .map(c -> new ScoreAggregator.CriterionInfo(
-                                c.getId(), c.getName(), c.getMinScore(), c.getMaxScore()))
-                        .toList();
+        List<ScoreAggregator.CriterionInfo> criteria = loadCriteria(projectId);
 
         Map<Long, Map<Long, Double>> averages = new HashMap<>();
         for (CriterionAverageRow row : resultsRepository.averagesByEvaluatee(projectId)) {

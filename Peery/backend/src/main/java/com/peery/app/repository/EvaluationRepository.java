@@ -28,4 +28,12 @@ public interface EvaluationRepository extends JpaRepository<EvaluationEntity, Lo
             + "where e.project.id = :projectId and e.evaluator.id = :evaluatorId")
     List<EvaluationEntity> findMineWithDetails(@Param("projectId") Long projectId,
                                                @Param("evaluatorId") Long evaluatorId);
+
+    @Query("select distinct e from EvaluationEntity e "
+            + "join fetch e.project join fetch e.evaluatee "
+            + "left join fetch e.scores s left join fetch s.criterion "
+            + "where e.project.id = :projectId and e.evaluator.id = :evaluatorId and e.evaluatee.id = :evaluateeId")
+    Optional<EvaluationEntity> findByPairingWithDetails(@Param("projectId") Long projectId,
+                                                        @Param("evaluatorId") Long evaluatorId,
+                                                        @Param("evaluateeId") Long evaluateeId);
 }

@@ -1,10 +1,7 @@
 import { useCallback } from 'react';
 import {
   createEvaluation,
-  getCriteria,
-  getEvaluation,
-  getEvaluationWindow,
-  getPendingEvaluations,
+  getEvaluateTeammateView,
   updateEvaluation,
 } from '../api/evaluationApi.ts';
 import type {
@@ -14,6 +11,7 @@ import type {
   EvaluationWindow,
   PendingTeammate,
 } from '../types/evaluation.ts';
+import { invalidateCache } from '../utils/apiCache.ts';
 import { useAsyncData } from './useAsyncData.ts';
 
 export interface EvaluateTeammateData {
@@ -27,29 +25,28 @@ async function loadEvaluateTeammateData(
   projectId: number,
   evaluateeId: number,
 ): Promise<EvaluateTeammateData> {
-  const [evalWindow, criteria, pending] = await Promise.all([
-    getEvaluationWindow(projectId),
-    getCriteria(projectId),
-    getPendingEvaluations(projectId),
-  ]);
-
-  const teammate = pending.teammates.find((t) => t.evaluateeId === evaluateeId) ?? null;
-  const evaluationId = teammate ? teammate.evaluationId : null;
-  const evaluation = evaluationId !== null ? await getEvaluation(evaluationId) : null;
-
-  return { evalWindow, criteria, teammate, evaluation };
+  const view = await getEvaluateTeammateView(projectId, evaluateeId);
+  return {
+    evalWindow: view.window,
+    criteria: view.criteria,
+    teammate: view.teammate,
+    evaluation: view.evaluation,
+  };
 }
 
 /**
  * Headless state & submission logic for evaluating a single teammate.
- * Preserves optimistic-lock `version` forwarding on updates.
+ * Uses the single composite endpoint and preserves optimistic-lock `version` forwarding.
  */
 export function useEvaluateTeammate(projectId: number | null, evaluateeId: number | null) {
   const valid = projectId !== null && evaluateeId !== null;
   const { data, loading, error, reload } = useAsyncData(
     () => loadEvaluateTeammateData(projectId!, evaluateeId!),
     [projectId, evaluateeId],
-    { enabled: valid },
+    {
+      enabled: valid,
+      cacheKey: valid ? `student:evaluate:${projectId}:${evaluateeId}` : undefined,
+    },
   );
 
   const evaluation = data?.evaluation ?? null;
@@ -62,6 +59,9 @@ export function useEvaluateTeammate(projectId: number | null, evaluateeId: numbe
       } else {
         await createEvaluation({ projectId, evaluateeId, ...values });
       }
+      invalidateCache(`student:evaluate:${projectId}:${evaluateeId}`);
+      invalidateCache(`student:evals:${projectId}`);
+      invalidateCache(`student:results:${projectId}`);
     },
     [projectId, evaluateeId, evaluation],
   );

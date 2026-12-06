@@ -101,6 +101,7 @@ export default function InstructorResultsPage() {
 
   const { data, loading, error, reload } = useAsyncData(() => getProjectResults(id!), [id], {
     enabled: id !== null,
+    cacheKey: id !== null ? `instructor:results:${id}` : undefined,
   });
 
   if (id === null) {

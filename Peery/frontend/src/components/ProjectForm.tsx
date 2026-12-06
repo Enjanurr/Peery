@@ -1,6 +1,7 @@
+import { AlertTriangle } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import type { Project, ProjectPayload } from '../types/project.ts';
-import { localInputToIso, toLocalInputValue } from '../utils/dates.ts';
+import { getEvaluationState, localInputToIso, toLocalInputValue } from '../utils/dates.ts';
 import { parseApiError } from '../utils/errors.ts';
 import Button from './Button.tsx';
 import DateTimeClockField from './DateTimeClockField.tsx';
@@ -9,6 +10,7 @@ import TextareaField from './TextareaField.tsx';
 
 interface ProjectFormProps {
   initial?: Pick<Project, 'title' | 'description' | 'evalStartDate' | 'evalEndDate'>;
+  hasGradeOverrides?: boolean;
   submitLabel: string;
   /** Throw to show an error in the form; resolve to signal success. */
   onSubmit: (payload: ProjectPayload) => Promise<void>;
@@ -24,7 +26,13 @@ interface FormState {
 
 type FieldErrors = Record<string, string>;
 
-export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }: ProjectFormProps) {
+export default function ProjectForm({
+  initial,
+  hasGradeOverrides = false,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: ProjectFormProps) {
   const [form, setForm] = useState<FormState>(() => ({
     title: initial?.title ?? '',
     description: initial?.description ?? '',
@@ -125,6 +133,21 @@ export default function ProjectForm({ initial, submitLabel, onSubmit, onCancel }
         Times use your local time zone. Evaluations lock automatically after the deadline, and results
         become visible to students at that point.
       </p>
+
+      {hasGradeOverrides &&
+        initial &&
+        getEvaluationState(initial.evalStartDate, initial.evalEndDate) === 'CLOSED' &&
+        form.evalEndDate &&
+        new Date(localInputToIso(form.evalEndDate)) > new Date() && (
+          <div className="flex items-start gap-3 rounded-[var(--radius-card)] border border-status-warning/30 bg-status-warning-soft p-3.5 text-status-warning-ink">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <p className="text-[13px]">
+              Reopening a project that already has grade overrides keeps its audit history intact,
+              pauses active overrides while evaluations are open, and resumes them once the new
+              deadline closes.
+            </p>
+          </div>
+        )}
 
       {error && (
         <p
