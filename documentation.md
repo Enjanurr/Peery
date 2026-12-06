@@ -11,27 +11,29 @@ This guide is for teammates who want to run the app, write test cases, and find 
 | Layer | Tech |
 |---|---|
 | Backend | Spring Boot 3.2.5, Java 17, package `com.peery.app` |
-| Database | Supabase Postgres, schema managed by Flyway (V1 to V5) |
-| Auth | Stateless JWT. The token subject is the user's **email** |
-| Frontend | React 18, Vite, TypeScript, Tailwind v4 |
-| Tests | Vitest integration tests (live backend), Postman (optional), manual UI testing |
+| Database | Supabase Postgres, schema managed by Flyway (V1 to V7) |
+| Auth | Stateless JWT. The token subject is the user's **email** and includes a `uid` claim verified against live account state |
+| Frontend | React 19, Vite, TypeScript, Tailwind v4 (Light/Dark/System themes) |
+| Tests | Backend JUnit/Mockito unit tests, Vitest integration tests (live backend), Postman (optional), manual UI testing |
 
 ---
 
 ## 2. Running it locally
 
 ### Backend (`/backend`)
-1. Create `backend/.env` (never commit it):
+1. Copy `Peery/backend/.env.example` to `Peery/backend/.env` (never commit `.env`):
    ```
-   DB_URL=jdbc:postgresql://<host>:5432/postgres
-   DB_USERNAME=<user>
+   DB_URL=jdbc:postgresql://<pooler-host>:6543/postgres?sslmode=require&prepareThreshold=0
+   DB_USERNAME=postgres.<project-ref>
    DB_PASSWORD=<password>
    JWT_SECRET=<long random string, 32+ chars>
    INSTRUCTOR_INVITE_CODE=<code instructors need to register>
+   CORS_ALLOWED_ORIGINS=http://localhost:5173
+   FRONTEND_URL=http://localhost:5173
    ```
-   `DB_URL` must start with `jdbc:` and must **not** contain `user:password@`.
+   See `Peery/backend/SUPABASE_SETUP.md` for Supabase Transaction/Session Pooler notes. `DB_URL` must start with `jdbc:` and must **not** contain `user:password@`.
 2. Start it (Windows PowerShell): `.\mvnw.cmd spring-boot:run`
-3. It listens on `http://localhost:8080`. Flyway should log migrations up to `5 - profiles password reset`.
+3. It listens on `http://localhost:8080`. Flyway should log migrations up to `7 - evaluation scale 1 to 10`. You can verify database readiness at `GET http://localhost:8080/api/health`.
 
 ### Frontend (`/frontend`)
 ```
@@ -70,10 +72,10 @@ Register these through the UI (`/register`). Use throwaway emails.
 | Role | Can access |
 |---|---|
 | Public | `/login`, `/register`, `/forgot-password`, `/reset-password?token=...` |
-| STUDENT | `/student`, `/student/projects`, `/student/projects/:projectId/evaluations`, `/student/projects/:projectId/evaluations/:evaluateeId`, `/student/projects/:projectId/results`, `/profile` |
-| INSTRUCTOR | `/instructor`, `/instructor/projects`, `/instructor/projects/:projectId`, `.../results`, `.../attribution`, `.../grades`, `/profile` |
+| STUDENT | `/student`, `/student/projects`, `/student/teams`, `/student/projects/:projectId/evaluations`, `/student/projects/:projectId/evaluations/:evaluateeId`, `/student/projects/:projectId/results`, `/profile` |
+| INSTRUCTOR | `/instructor`, `/instructor/projects`, `/instructor/teams`, `/instructor/projects/:projectId`, `.../results`, `.../attribution`, `.../grades`, `/profile` |
 
-API prefixes: `/api/auth/**` is public, `/api/student/**` needs STUDENT, `/api/instructor/**` needs INSTRUCTOR, and everything else needs a valid token (for example `/api/users/**`).
+API prefixes: `/api/health` (GET) and `/api/auth/**` are public, `/api/student/**` needs STUDENT, `/api/instructor/**` needs INSTRUCTOR, and everything else needs a valid token (for example `/api/users/**`).
 
 **Things to try:** a student visiting an instructor URL (and the reverse), visiting a protected URL while logged out, and editing the URL to another project's id.
 
@@ -87,11 +89,12 @@ API prefixes: `/api/auth/**` is public, `/api/student/**` needs STUDENT, `/api/i
 - Emails are case-insensitive.
 
 ### 5.2 Projects & teams (instructor)
-- Create, edit and delete projects. Set up teams and members.
+- Create, edit and delete projects. Evaluation open/deadline times are picked via a date input + 12-hour analog clock selector. Set up teams and members.
 - An instructor only sees their own projects.
+- Both instructors (`/instructor/teams`) and students (`/student/teams`) have a **Teams** tab showing available teams, project details, window status, and member rosters.
 
 ### 5.3 Peer evaluation (student)
-- A student rates each teammate on rubric criteria, plus an optional comment.
+- A student rates each teammate on rubric criteria (default **1–10** scale; legacy scored projects preserve their stored criterion range), plus an optional comment.
 - Evaluation window states: **NOT_OPEN**, **OPEN**, **CLOSED**. The end date is **inclusive**.
 - Ratings can be edited until the window closes.
 - A student cannot rate someone outside their team, and cannot rate when the window is not OPEN.
@@ -128,6 +131,9 @@ Check the controllers in `backend/src/main/java/com/peery/app/controller/` for t
 
 | Method | Path | Role | Success |
 |---|---|---|---|
+| GET | `/api/health` | public | 200 (or 503 if DB down) |
+| GET | `/api/instructor/teams` | INSTRUCTOR | 200 |
+| GET | `/api/student/teams` | STUDENT | 200 |
 | GET | `/api/instructor/projects/{pid}/attribution` | INSTRUCTOR | 200 |
 | GET | `/api/instructor/projects/{pid}/grades` | INSTRUCTOR | 200 |
 | PUT | `/api/instructor/projects/{pid}/students/{sid}/override` | INSTRUCTOR | 200 |
@@ -271,10 +277,9 @@ update password_reset_tokens set expires_at = now() - interval '1 minute' where 
 
 ## 9. Known limitations (do not report these as new bugs)
 
-- Old JWTs stay valid after a password change or reset, because the tokens are stateless.
+- Old JWTs stay valid after a password change or reset, because the tokens are stateless (email changes, however, invalidate older JWTs immediately via live user-ID and email checks).
 - Reset throttling is per account only, with no per-IP rate limit.
 - Reset links are printed to the console in development. There is no real email yet.
-- Changing the name needs a page reload to refresh the header (the app reloads automatically).
 - Whether a hacker-supplied email format is deliverable is not checked.
 
 ---

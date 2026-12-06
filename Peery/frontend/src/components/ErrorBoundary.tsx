@@ -29,25 +29,25 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4 text-slate-100">
-          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-800 p-6 text-center shadow-lg">
-            <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
+        <div className="flex min-h-screen items-center justify-center bg-surface-base px-4 text-text-primary">
+          <div className="w-full max-w-md rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-6 text-center shadow-lg">
+            <AlertTriangle className="mx-auto h-10 w-10 text-status-warning" aria-hidden="true" />
             <h1 className="mt-4 text-xl font-semibold">Something went wrong</h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-text-muted">
               An unexpected display error occurred. Your account and saved work are safe.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-600"
+                className="cursor-pointer rounded-[var(--radius-control)] border border-border-subtle bg-surface-elevated px-4 py-2 text-sm font-medium text-text-primary transition hover:bg-surface-base"
               >
                 Try again
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Reload page

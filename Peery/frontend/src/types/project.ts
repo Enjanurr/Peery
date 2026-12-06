@@ -48,3 +48,18 @@ export interface StudentProject {
   evalEndDate: string;
   team: StudentTeamInfo | null;
 }
+
+export interface TeamDirectoryEntry {
+  id: number;
+  name: string;
+  projectId: number;
+  projectTitle: string;
+  projectDescription: string | null;
+  evalStartDate: string;
+  evalEndDate: string;
+  evaluationState: EvaluationState;
+  members: StudentSummary[];
+}
+
+export type InstructorTeamOverview = TeamDirectoryEntry;
+export type StudentTeamOverview = TeamDirectoryEntry;
