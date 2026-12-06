@@ -4,10 +4,11 @@ interface PeeryBrandProps {
   /** 'dark' renders dark ink wordmark (on white backgrounds); 'light' renders white wordmark (on navy). */
   tone?: 'dark' | 'light';
   size?: 'sm' | 'md';
+  compact?: boolean;
 }
 
 /** Official Peery circular mark (downloaded locally from Figma) + lowercase wordmark. */
-export default function PeeryBrand({ tone = 'dark', size = 'md' }: PeeryBrandProps) {
+export default function PeeryBrand({ tone = 'dark', size = 'md', compact = false }: PeeryBrandProps) {
   const iconBox = size === 'sm' ? 'h-[32px] w-[33px]' : 'h-[39px] w-[40px]';
   const textSize = size === 'sm' ? 'text-[21px]' : 'text-[25px]';
   const textColor = tone === 'light' ? 'text-white' : 'text-text-primary';
@@ -24,9 +25,11 @@ export default function PeeryBrand({ tone = 'dark', size = 'md' }: PeeryBrandPro
           className="pointer-events-none absolute left-[-102.12%] top-[-88.2%] h-[479.3%] w-[338.12%] max-w-none"
         />
       </span>
-      <span className={`font-normal leading-none tracking-[-0.01em] ${textSize} ${textColor}`}>
-        peery
-      </span>
+      {!compact && (
+        <span className={`font-normal leading-none tracking-[-0.01em] ${textSize} ${textColor}`}>
+          peery
+        </span>
+      )}
     </span>
   );
 }
