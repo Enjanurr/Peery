@@ -1,10 +1,12 @@
 package com.peery.app.controller;
 
+import com.peery.app.dto.InstructorTeamOverviewResponse;
 import com.peery.app.dto.ProjectDetailResponse;
 import com.peery.app.dto.ProjectRequest;
 import com.peery.app.dto.ProjectResponse;
 import com.peery.app.dto.StudentSummaryResponse;
 import com.peery.app.service.ProjectService;
+import com.peery.app.service.TeamService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,9 +28,11 @@ import java.util.List;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TeamService teamService;
 
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(ProjectService projectService, TeamService teamService) {
         this.projectService = projectService;
+        this.teamService = teamService;
     }
 
     @GetMapping("/projects")
@@ -67,5 +71,11 @@ public class ProjectController {
     @GetMapping("/students")
     public List<StudentSummaryResponse> listStudents(Authentication authentication) {
         return projectService.listStudents(authentication.getName());
+    }
+
+    /** All teams across the signed-in instructor's owned projects. */
+    @GetMapping("/teams")
+    public List<InstructorTeamOverviewResponse> listTeams(Authentication authentication) {
+        return teamService.listInstructorTeams(authentication.getName());
     }
 }

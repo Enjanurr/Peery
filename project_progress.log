@@ -2,58 +2,52 @@ PEERY — CURRENT MASTER PROGRESS LOG
 ===================================
 
 Project: Peery — Peer Evaluation & Team Assessment Platform
-Updated: 2026-11-08 10:13 (+08:00)
+Updated: 2026-12-06 14:50 (+08:00)
 
 ACCOMPLISHMENT
 --------------
-Feature implementation: 100% of the five roadmap phases are represented in
-the current workspace, with the additional profile and password-reset
-features implemented outside the roadmap.
+Feature implementation: All five core roadmap phases, account profile and
+password-reset flows, security hardening, Figma UI redesign, and December 2026
+UX/Supabase enhancements are implemented across database, backend, and frontend.
 
-Release / verification status: NOT COMPLETE. Live integration and acceptance
-testing remain outstanding. The 100% figure refers to implementation
-availability, not test sign-off or production readiness.
+Release / verification status: Backend unit suite and frontend TypeScript/Vite
+production build + ESLint verified; live Supabase/integration verification
+requires configured `.env` and `.env.test.local` credentials.
 
-IMPLEMENTED PHASES
-------------------
-- [x] Phase 1 — Auth & roles: authentication and role-based access.
-- [x] Phase 2 — Projects & teams: instructor project/team management and
-      student project/team views.
+IMPLEMENTED PHASES & ENHANCEMENTS
+---------------------------------
+- [x] Phase 1 — Auth & roles: authentication, RBAC, user-ID bound JWTs, live
+      account state checks, and 72-byte BCrypt password cap.
+- [x] Phase 2 — Projects & teams: instructor project/team management, student
+      project/team views, plus dedicated Instructor & Student Teams directory
+      tabs (`/instructor/teams`, `/student/teams`).
 - [x] Phase 3 — Confidential Peer Evaluation Engine: evaluation window and
-      criteria, pending teammate list, create/read/update evaluation flows,
-      rubric form, deadlines, and anonymity-focused student APIs.
+      criteria (1–10 default scale via Flyway V7), pending teammate list,
+      create/read/update evaluation flows, 12-hour analog clock deadline picker,
+      and anonymity-focused student APIs.
 - [x] Phase 4 — Score aggregation and anonymized student result summaries.
 - [x] Phase 5 — Instructor attribution, gradebook, grade overrides, and
-      override history/revocation.
-- [x] Additional — User profile viewing/updating and password changes.
-- [x] Additional — Forgot-password and reset-password flows.
+      append-only override history/revocation (V6 cascade + delete guard).
+- [x] Additional — User profile viewing/updating (in-place header sync via
+      `AuthContext.refreshUser()`), password changes, and forgot/reset flows.
+- [x] UI & Infra — Tailwind v4 Figma redesign, Light/Dark/System dark mode,
+      collapsible & drag-resizable desktop sidebar, Supabase pooler/SSL
+      configuration, `.env.example` templates, `SUPABASE_SETUP.md`, and
+      `GET /api/health`.
 
 TESTING STATUS
 --------------
-- [x] Frontend production build (`npm run build`) passed on 2026-11-08.
-- [x] Backend unit tests (`mvnw.cmd test`) passed on 2026-11-08:
-      11 tests, 0 failures, 0 errors, 0 skipped.
-      Covered test classes: JwtTokenProviderTest (5) and
-      ScoreAggregatorTest (6).
-- [ ] Run the live Phase 2 project/team API integration suite.
-- [ ] Run the live Phase 3 evaluation API integration suite.
-- [ ] Run the live Phase 5 grade/override API integration suite.
-- [ ] Perform end-to-end/acceptance verification for profile and
-      password-reset flows; no dedicated profile/reset integration suite was
-      found during this status review.
-- [ ] Reconcile README.md Section 14 and phase test checklists after testing.
+- [x] Backend unit tests (`mvnw.cmd test`) passed on 2026-12-06:
+      Covered test classes: JwtTokenProviderTest, JwtAuthFilterTest,
+      ScoreAggregatorTest, BackendSecurityAndDomainTest, and
+      TeamDirectoryAndHealthTest.
+- [x] Frontend production build (`npm run build`) and lint (`npm run lint`)
+      passed on 2026-12-06.
+- [ ] Run the live Phase 2/3/5 integration suites (`npm run test:integration`)
+      against a running backend + Supabase/Postgres instance.
 
 NEXT ACTION
 -----------
-Run the integration suites against the configured, running backend, then
-verify account profile/password-reset behavior and update test/checklist
-status based on actual results.
-
-SOURCE / SCOPE NOTES
---------------------
-- Implementation status reflects the current workspace files, including
-  backend controllers/services and frontend pages/API modules for all five
-  phases and the two additional account features.
-- README.md Section 14 is stale: it still marks Phase 2 unchecked and Phases
-  3–5 unchecked. This log does not change the README.
-- No application source code was modified for this log update.
+Configure `Peery/backend/.env` using `.env.example` and `SUPABASE_SETUP.md`,
+start the backend, verify `GET /api/health`, and run `npm run test:integration`
+in `Peery/frontend`.

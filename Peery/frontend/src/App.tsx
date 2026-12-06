@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ProtectedRoute from './components/ProtectedRoute.tsx';
+import ProtectedRoute, { SessionRecoveryView } from './components/ProtectedRoute.tsx';
 import { useAuth } from './hooks/useAuth.ts';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import InstructorDashboard from './pages/instructor/InstructorDashboard.tsx';
@@ -13,15 +13,20 @@ import InstructorGradebookPage from './pages/instructor/InstructorGradebookPage.
 import InstructorProjectDetailPage from './pages/instructor/InstructorProjectDetailPage.tsx';
 import InstructorProjectsPage from './pages/instructor/InstructorProjectsPage.tsx';
 import InstructorResultsPage from './pages/instructor/InstructorResultsPage.tsx';
+import InstructorTeamsPage from './pages/instructor/InstructorTeamsPage.tsx';
 import EvaluateTeammatePage from './pages/student/EvaluateTeammatePage.tsx';
 import EvaluationDashboardPage from './pages/student/EvaluationDashboardPage.tsx';
 import StudentProjectsPage from './pages/student/StudentProjectsPage.tsx';
 import StudentResultsPage from './pages/student/StudentResultsPage.tsx';
+import StudentTeamsPage from './pages/student/StudentTeamsPage.tsx';
 import { ROLES, homePathFor } from './utils/roles.ts';
 
 function RootRedirect() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionError, retrySession, logout } = useAuth();
   if (loading) return null;
+  if (!user && sessionError) {
+    return <SessionRecoveryView message={sessionError} onRetry={retrySession} onSignOut={logout} />;
+  }
   return <Navigate to={user ? homePathFor(user.role) : '/login'} replace />;
 }
 
@@ -40,6 +45,7 @@ export default function App() {
       <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
         <Route path="/student" element={<StudentDashboard />} />
         <Route path="/student/projects" element={<StudentProjectsPage />} />
+        <Route path="/student/teams" element={<StudentTeamsPage />} />
         <Route path="/student/projects/:projectId/evaluations" element={<EvaluationDashboardPage />} />
         <Route
           path="/student/projects/:projectId/evaluations/:evaluateeId"
@@ -51,6 +57,7 @@ export default function App() {
       <Route element={<ProtectedRoute allowedRoles={[ROLES.INSTRUCTOR]} />}>
         <Route path="/instructor" element={<InstructorDashboard />} />
         <Route path="/instructor/projects" element={<InstructorProjectsPage />} />
+        <Route path="/instructor/teams" element={<InstructorTeamsPage />} />
         <Route path="/instructor/projects/:projectId" element={<InstructorProjectDetailPage />} />
         <Route path="/instructor/projects/:projectId/results" element={<InstructorResultsPage />} />
         <Route path="/instructor/projects/:projectId/attribution" element={<InstructorAttributionPage />} />

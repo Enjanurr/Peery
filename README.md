@@ -11,9 +11,9 @@ Peery automates confidential peer ratings, score summaries, and instructor grade
 
 | Layer    | Tech                                                                                                                    |
 | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Backend  | Java 17/21, Spring Boot 3, Maven, Spring Security 6 (stateless JWT), Spring Data JPA (Hibernate), Jakarta Validation    |
-| Frontend | React 18 (Vite), React Router v6, Tailwind CSS (dark slate: `bg-slate-900` base, `bg-slate-800` cards), Axios, Recharts |
-| DB       | MySQL or PostgreSQL (pick one; H2 for tests only)                                                                       |
+| Backend  | Java 17+, Spring Boot 3.2.5, Maven, Spring Security 6 (stateless JWT), Spring Data JPA (Hibernate), Jakarta Validation  |
+| Frontend | React 19, Vite 8, TypeScript, Tailwind CSS v4 (semantic Light & Dark themes), Axios, Lucide icons                       |
+| DB       | Supabase PostgreSQL with Flyway migrations (V1–V7) and Row Level Security enabled on all tables                         |
 
 ## 2. Core Rules (Non-Negotiable)
 
@@ -45,8 +45,8 @@ Peery automates confidential peer ratings, score summaries, and instructor grade
 
 ### 3.2 Assumptions (change before coding if wrong)
 
-- A project has a fixed team via `ProjectMember` (student ↔ project).
-- Criteria are defined per project (seeded with defaults), each scored 1–5 integer.
+- A project has fixed teams via `Team` / `TeamMember` (student ↔ team ↔ project).
+- Criteria are defined per project (seeded with defaults), each scored **1–10** integer (V7 upgrades unscored legacy 1–5 criteria to 1–10).
 - An evaluation is "submitted" immediately (no draft state) and stays editable until the deadline.
 - Server time in UTC (`Instant`) is the only clock used for deadline checks.
 
@@ -641,11 +641,9 @@ backend/
 
 ## 14. Roadmap
 
-- [x] Phase 1: Auth & roles
-- [] Phase 2: Projects & teams
-- [ ] **Phase 3: Epic 3 — Confidential Peer Evaluation Engine (this document)**
-  - [ ] 3.1 Pending Evaluation Tracker & Teammate Selector
-  - [ ] 3.2 Rubric Rating & Qualitative Feedback Submission
-  - [ ] 3.3 Pre-Deadline Editing & Anonymity Protection
-- [ ] Phase 4: Score aggregation + `StudentResultSummaryDTO`
-- [ ] Phase 5: Instructor view, rater attribution, grade overrides with mandatory reason
+- [x] Phase 1: Auth & roles (with user-ID bound JWTs & live account validation)
+- [x] Phase 2: Projects & teams (plus Instructor & Student Teams directory tab)
+- [x] Phase 3: Epic 3 — Confidential Peer Evaluation Engine (1–10 scale, analog clock schedule picker)
+- [x] Phase 4: Score aggregation + `StudentResultSummaryDTO`
+- [x] Phase 5: Instructor view, rater attribution, grade overrides with mandatory reason & append-only history
+- [x] Account & UX Enhancements: Profile/password reset, Figma redesign, Light/Dark/System theme, collapsible/resizable sidebar, Supabase prep & `/api/health`

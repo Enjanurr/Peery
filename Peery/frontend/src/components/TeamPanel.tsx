@@ -1,6 +1,9 @@
 import { Trash2, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { StudentSummary, Team } from '../types/project.ts';
+import Button from './Button.tsx';
+import Card from './Card.tsx';
+import SelectField from './SelectField.tsx';
 
 interface TeamPanelProps {
   team: Team;
@@ -9,6 +12,13 @@ interface TeamPanelProps {
   onAddMember: (teamId: number, studentId: number) => void;
   onRemoveMember: (teamId: number, studentId: number) => void;
   onDeleteTeam: (teamId: number) => void;
+}
+
+function initialsOf(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export default function TeamPanel({
@@ -27,74 +37,85 @@ export default function TeamPanel({
     setSelected('');
   };
 
+  const count = team.members.length;
+
   return (
-    <section className="rounded-xl bg-slate-800 p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">
-          {team.name}{' '}
-          <span className="text-sm font-normal text-slate-400">({team.members.length} members)</span>
-        </h3>
+    <Card as="section" padding="md" className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-lg font-medium text-text-primary">{team.name}</h3>
+          <p className="text-xs text-text-muted">
+            {count} {count === 1 ? 'student' : 'students'}
+          </p>
+        </div>
         <button
+          type="button"
           onClick={() => onDeleteTeam(team.id)}
           disabled={busy}
           aria-label={`Delete team ${team.name}`}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-rose-400 disabled:opacity-50"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-border-subtle bg-surface-card text-text-muted transition hover:border-status-danger/40 hover:bg-status-danger-soft hover:text-status-danger-ink focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {team.members.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-400">No members yet.</p>
+      {count === 0 ? (
+        <p className="rounded-[var(--radius-control)] border border-dashed border-border-subtle bg-surface-base px-3 py-4 text-center text-sm text-text-muted">
+          No members yet. Add a student below.
+        </p>
       ) : (
-        <ul className="mt-3 space-y-1">
+        <ul className="flex flex-wrap gap-2">
           {team.members.map((member) => (
             <li
               key={member.id}
-              className="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 text-sm"
+              className="inline-flex max-w-full items-center gap-2 rounded-[var(--radius-control)] bg-surface-base py-1.5 pl-2 pr-1.5 text-sm"
+              title={`${member.fullName} · ${member.email}`}
             >
-              <span>
-                {member.fullName} <span className="text-slate-400">· {member.email}</span>
+              <span
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-ink"
+                aria-hidden="true"
+              >
+                {initialsOf(member.fullName)}
               </span>
+              <span className="min-w-0 truncate text-text-primary">{member.fullName}</span>
               <button
+                type="button"
                 onClick={() => onRemoveMember(team.id, member.id)}
                 disabled={busy}
                 aria-label={`Remove ${member.fullName}`}
-                className="rounded p-1 text-slate-400 hover:text-rose-400 disabled:opacity-50"
+                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-muted transition hover:bg-status-danger-soft hover:text-status-danger-ink focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-3 flex gap-2">
-        <select
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-          disabled={busy || availableStudents.length === 0}
-          aria-label={`Add a student to ${team.name}`}
-          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
-        >
-          <option value="">
-            {availableStudents.length === 0 ? 'No unassigned students' : 'Select a student…'}
-          </option>
-          {availableStudents.map((student) => (
-            <option key={student.id} value={student.id}>
-              {student.fullName} ({student.email})
+      <div className="flex gap-2 border-t border-border-muted pt-4">
+        <div className="min-w-0 flex-1">
+          <SelectField
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+            disabled={busy || availableStudents.length === 0}
+            aria-label={`Add a student to ${team.name}`}
+            className="text-sm"
+          >
+            <option value="">
+              {availableStudents.length === 0 ? 'No unassigned students' : 'Select a student…'}
             </option>
-          ))}
-        </select>
-        <button
-          onClick={handleAdd}
-          disabled={busy || !selected}
-          className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm hover:bg-indigo-500 disabled:opacity-50"
-        >
-          <UserPlus className="h-4 w-4" />
+            {availableStudents.map((student) => (
+              <option key={student.id} value={student.id}>
+                {student.fullName} ({student.email})
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <Button onClick={handleAdd} disabled={busy || !selected} className="shrink-0">
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
           Add
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
   );
 }

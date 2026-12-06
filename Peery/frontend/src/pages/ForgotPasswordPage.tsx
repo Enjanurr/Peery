@@ -1,7 +1,9 @@
-import { GraduationCap, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { forgotPassword } from '../api/profileApi.ts';
+import AuthLayout from '../components/AuthLayout.tsx';
+import Button from '../components/Button.tsx';
 import FormField from '../components/FormField.tsx';
 import { getProfileErrorMessage } from '../utils/profileErrors.ts';
 
@@ -32,61 +34,60 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4">
-      <div className="w-full max-w-sm rounded-xl bg-slate-800 p-6 shadow-lg">
-        <div className="mb-6 flex items-center gap-2">
-          <GraduationCap className="h-6 w-6 text-indigo-400" />
-          <h1 className="text-xl font-semibold">Reset your password</h1>
-        </div>
-
-        {message ? (
-          <div className="space-y-4">
-            <p role="status" className="rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
-              {message}
-            </p>
-            <p className="text-sm text-slate-400">The link works once and expires in 30 minutes.</p>
-            <Link to="/login" className="inline-block text-sm text-indigo-400 hover:underline">
-              Back to sign in
-            </Link>
+    <AuthLayout
+      eyebrow="ACCOUNT RECOVERY"
+      title="Reset your password."
+      subtitle="Enter the email you registered with and we'll send you a link to choose a new password."
+      footer={
+        <p className="text-center text-sm text-text-muted">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 font-medium text-brand hover:text-brand-hover hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to sign in
+          </Link>
+        </p>
+      }
+    >
+      {message ? (
+        <div className="space-y-4">
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-status-success/30 bg-status-success-soft px-3.5 py-3 text-sm text-status-success-ink"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{message}</span>
           </div>
-        ) : (
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-            <p className="text-sm text-slate-400">
-              Enter the email you registered with and we'll send you a link to choose a new password.
-            </p>
-            <FormField
-              label="Email"
-              id="forgot-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+          <p className="text-sm text-text-muted">The link works once and expires in 30 minutes.</p>
+        </div>
+      ) : (
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5" noValidate>
+          <FormField
+            label="University email"
+            id="forgot-email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@university.edu"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
 
-            {error && (
-              <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-medium hover:bg-indigo-500 disabled:opacity-60"
+          {error && (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-status-danger/30 bg-status-danger-soft px-3.5 py-2.5 text-sm text-status-danger-ink"
             >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {submitting ? 'Sending…' : 'Send reset link'}
-            </button>
-
-            <p className="text-center text-sm text-slate-400">
-              <Link to="/login" className="text-indigo-400 hover:underline">
-                Back to sign in
-              </Link>
+              {error}
             </p>
-          </form>
-        )}
-      </div>
-    </div>
+          )}
+
+          <Button type="submit" loading={submitting} fullWidth>
+            {submitting ? 'Sending…' : 'Send reset link'}
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }

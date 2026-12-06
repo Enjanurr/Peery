@@ -1,10 +1,12 @@
 import axiosClient from './axiosClient.ts';
 import type {
+  InstructorTeamOverview,
   Project,
   ProjectDetail,
   ProjectPayload,
   StudentProject,
   StudentSummary,
+  StudentTeamOverview,
   Team,
 } from '../types/project.ts';
 
@@ -55,6 +57,12 @@ export const removeTeamMember = (
 export const listStudents = (): Promise<StudentSummary[]> =>
   axiosClient.get<StudentSummary[]>('/instructor/students').then((res) => res.data);
 
+export const listInstructorTeams = (): Promise<InstructorTeamOverview[]> =>
+  axiosClient.get<InstructorTeamOverview[]>('/instructor/teams').then((res) => res.data);
+
 // ---- Student ----
 export const listMyProjects = (): Promise<StudentProject[]> =>
   axiosClient.get<StudentProject[]>('/student/projects').then((res) => res.data);
+
+export const listMyTeams = (): Promise<StudentTeamOverview[]> =>
+  axiosClient.get<StudentTeamOverview[]>('/student/teams').then((res) => res.data);

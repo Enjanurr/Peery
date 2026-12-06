@@ -1,152 +1,212 @@
-import { ArrowLeft, Clock } from 'lucide-react';
-import { Fragment, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { getGradebook, revokeOverride, setOverride } from '../../api/gradeApi.ts';
-import OverrideDialog, { type OverrideFormValues } from '../../components/OverrideDialog.tsx';
+import { CheckCircle2, Clock } from 'lucide-react';
+import { Fragment } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import Button from '../../components/Button.tsx';
+import Card from '../../components/Card.tsx';
+import ErrorAlert from '../../components/ErrorAlert.tsx';
+import OverrideDialog from '../../components/OverrideDialog.tsx';
 import OverrideHistoryPanel from '../../components/OverrideHistoryPanel.tsx';
-import { useAsyncData } from '../../hooks/useAsyncData.ts';
+import ProjectTabs from '../../components/ProjectTabs.tsx';
+import { Badge } from '../../components/StatusBadge.tsx';
+import { useGradebook } from '../../hooks/useGradebook.ts';
 import DashboardLayout from '../../layouts/DashboardLayout.tsx';
-import type { GradebookRow } from '../../types/grades.ts';
 import { formatPercentExact } from '../../utils/grades.ts';
+import { parsePositiveIntParam } from '../../utils/params.ts';
 
-interface DialogState {
-  mode: 'set' | 'revoke';
-  row: GradebookRow;
+function initialsOf(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function GradebookSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-6 space-y-5">
+      <span className="sr-only">Loading gradebook…</span>
+      <Card padding="md" className="space-y-3">
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className="h-12 w-full animate-pulse rounded bg-surface-elevated" />
+        ))}
+      </Card>
+    </div>
+  );
 }
 
 export default function InstructorGradebookPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const id = Number(projectId);
+  const id = parsePositiveIntParam(projectId);
 
-  const { data, loading, error, reload } = useAsyncData(() => getGradebook(id), [id]);
-  const [dialog, setDialog] = useState<DialogState | null>(null);
-  const [historyFor, setHistoryFor] = useState<number | null>(null);
-  const [historyVersion, setHistoryVersion] = useState<number>(0);
+  const {
+    data,
+    loading,
+    error,
+    reload,
+    closed,
+    dialog,
+    openDialog,
+    closeDialog,
+    historyFor,
+    historyVersion,
+    toggleHistory,
+    submitOverride,
+  } = useGradebook(id);
 
-  if (Number.isNaN(id)) {
+  if (id === null) {
     return <Navigate to="/instructor/projects" replace />;
   }
 
-  const back = (
-    <Link
-      to={`/instructor/projects/${id}/results`}
-      className="mt-2 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200"
-    >
-      <ArrowLeft className="h-4 w-4" />
-      Results
-    </Link>
-  );
+  const crumb = 'Instructor workspace  /  Score review';
 
   if (loading && !data) {
     return (
-      <DashboardLayout title="Grades">
-        {back}
-        <p className="mt-4 text-slate-400">Loading…</p>
+      <DashboardLayout title="Review with confidence." breadcrumb={crumb}>
+        <ProjectTabs projectId={id} active="grades" />
+        <GradebookSkeleton />
       </DashboardLayout>
     );
   }
 
   if (!data) {
     return (
-      <DashboardLayout title="Grades">
-        {back}
-        <p role="alert" className="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-          {error || 'Could not load the gradebook.'}
-        </p>
+      <DashboardLayout title="Review with confidence." breadcrumb={crumb}>
+        <ProjectTabs projectId={id} active="grades" />
+        <ErrorAlert
+          message={error || 'Could not load the gradebook.'}
+          onRetry={reload}
+          className="mt-6"
+        />
       </DashboardLayout>
     );
   }
 
-  const closed = data.evaluationState === 'CLOSED';
-
-  const handleSubmit = async (values: OverrideFormValues): Promise<void> => {
-    if (!dialog) return;
-    if (dialog.mode === 'set') {
-      await setOverride(id, dialog.row.studentId, values);
-    } else {
-      await revokeOverride(id, dialog.row.studentId, { reason: values.reason });
-    }
-    setDialog(null);
-    setHistoryVersion((v) => v + 1);
-    reload();
-  };
-
   return (
-    <DashboardLayout title={`Grades: ${data.projectTitle}`}>
-      {back}
+    <DashboardLayout
+      title="Review with confidence."
+      subtitle={data.projectTitle}
+      breadcrumb={crumb}
+    >
+      <ProjectTabs projectId={id} active="grades" />
 
-      {!closed && (
-        <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-          <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            Evaluation has not closed yet. These grades are provisional and overrides are locked until the
-            deadline passes.
-          </p>
+      {error && <ErrorAlert message={error} onRetry={reload} className="mt-6" />}
+
+      {closed ? (
+        <div className="mt-6 flex items-start gap-3 rounded-[var(--radius-card)] border border-status-success/30 bg-status-success-soft p-4 text-status-success-ink">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">Evaluation closed</p>
+            <p className="text-[13px]">
+              Results are visible to students. You can now override or revoke a final grade; every
+              change is kept in the audit history.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 flex items-start gap-3 rounded-[var(--radius-card)] border border-status-warning/30 bg-status-warning-soft p-4 text-status-warning-ink">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">Provisional grades</p>
+            <p className="text-[13px]">
+              Evaluation has not closed yet. These grades are provisional and overrides are locked
+              until the deadline passes.
+            </p>
+          </div>
         </div>
       )}
 
       {data.rows.length === 0 ? (
-        <p className="mt-4 text-slate-400">This project has no students on teams yet.</p>
+        <Card padding="lg" className="mt-6 space-y-1.5">
+          <h2 className="text-xl font-normal text-text-primary">No students yet</h2>
+          <p className="text-sm text-text-muted">This project has no students on teams yet.</p>
+        </Card>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-xl bg-slate-800">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="text-slate-400">
+        <div className="mt-6 overflow-x-auto rounded-[var(--radius-card)] border border-border-subtle bg-surface-card">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-surface-base text-xs uppercase tracking-wide text-text-muted">
               <tr>
-                <th className="px-4 py-3 font-medium">Student</th>
-                <th className="px-4 py-3 font-medium">Team</th>
-                <th className="px-4 py-3 font-medium">Peer score</th>
-                <th className="px-4 py-3 font-medium">Final grade</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th scope="col" className="px-5 py-3.5 font-semibold">
+                  Student
+                </th>
+                <th scope="col" className="px-5 py-3.5 font-semibold">
+                  Team
+                </th>
+                <th scope="col" className="px-5 py-3.5 font-semibold">
+                  Peer score
+                </th>
+                <th scope="col" className="px-5 py-3.5 font-semibold">
+                  Final grade
+                </th>
+                <th scope="col" className="px-5 py-3.5 text-right font-semibold">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
               {data.rows.map((row) => (
                 <Fragment key={row.studentId}>
-                  <tr className="border-t border-slate-700">
-                    <td className="px-4 py-3 font-medium text-slate-100">{row.fullName}</td>
-                    <td className="px-4 py-3 text-slate-300">{row.teamName}</td>
-                    <td className="px-4 py-3 tabular-nums text-slate-300">
+                  <tr className="border-t border-border-subtle">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
+                          aria-hidden="true"
+                        >
+                          {initialsOf(row.fullName)}
+                        </span>
+                        <span className="font-semibold text-text-primary">{row.fullName}</span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-text-muted">{row.teamName}</td>
+                    <td className="px-5 py-3.5 tabular-nums text-text-muted">
                       {formatPercentExact(row.computedPercent)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
-                      <span className="font-medium text-slate-100">{formatPercentExact(row.finalPercent)}</span>
+                    <td className="px-5 py-3.5 tabular-nums">
+                      <span className="font-semibold text-text-primary">
+                        {formatPercentExact(row.finalPercent)}
+                      </span>
                       {row.overridden && (
-                        <span className="ml-2 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                        <Badge tone="pending" className="ml-2">
                           Overridden
-                        </span>
+                        </Badge>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-1">
-                        <button
-                          onClick={() => setDialog({ mode: 'set', row })}
+                    <td className="px-5 py-3.5">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => openDialog('set', row)}
                           disabled={!closed}
-                          className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-medium hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Override
-                        </button>
+                        </Button>
                         {row.overridden && (
-                          <button
-                            onClick={() => setDialog({ mode: 'revoke', row })}
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => openDialog('revoke', row)}
                             disabled={!closed}
-                            className="rounded-lg bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             Revoke
-                          </button>
+                          </Button>
                         )}
-                        <button
-                          onClick={() => setHistoryFor(historyFor === row.studentId ? null : row.studentId)}
-                          className="rounded-lg bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600"
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => toggleHistory(row.studentId)}
                         >
                           {historyFor === row.studentId ? 'Hide history' : 'History'}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
                   {historyFor === row.studentId && (
-                    <tr className="border-t border-slate-700 bg-slate-900">
-                      <td colSpan={5} className="px-4 py-3">
-                        <OverrideHistoryPanel projectId={id} studentId={row.studentId} version={historyVersion} />
+                    <tr className="border-t border-border-subtle bg-surface-base">
+                      <td colSpan={5} className="px-5 py-4">
+                        <OverrideHistoryPanel
+                          projectId={id}
+                          studentId={row.studentId}
+                          version={historyVersion}
+                        />
                       </td>
                     </tr>
                   )}
@@ -163,8 +223,8 @@ export default function InstructorGradebookPage() {
           studentName={dialog.row.fullName}
           computedPercent={dialog.row.computedPercent}
           currentOverride={dialog.row.overridePercent}
-          onSubmit={handleSubmit}
-          onClose={() => setDialog(null)}
+          onSubmit={submitOverride}
+          onClose={closeDialog}
         />
       )}
     </DashboardLayout>

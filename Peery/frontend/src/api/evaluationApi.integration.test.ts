@@ -66,7 +66,7 @@ describe('Phase 3: peer evaluation API layer against the live backend', () => {
 
     criteria = await evaluationApi.getCriteria(projectId);
     expect(criteria).toHaveLength(4);
-    expect(criteria.every((c) => c.minScore === 1 && c.maxScore === 5)).toBe(true);
+    expect(criteria.every((c) => c.minScore === 1 && c.maxScore === 10)).toBe(true);
   });
 
   it('2. lists the teammate as NOT_STARTED with 0/1 progress and never lists the caller', async () => {
@@ -120,7 +120,7 @@ describe('Phase 3: peer evaluation API layer against the live backend', () => {
       evaluationApi.createEvaluation({
         projectId,
         evaluateeId: studentB.user.id,
-        scores: scoresOf(6),
+        scores: scoresOf(11),
         comment: '',
       }),
     ).rejects.toMatchObject({ response: { status: 400, data: { code: 'INVALID_SCORES' } } });
@@ -158,11 +158,11 @@ describe('Phase 3: peer evaluation API layer against the live backend', () => {
     useToken(studentA.token);
 
     const updated = await evaluationApi.updateEvaluation(evaluationId, {
-      scores: scoresOf(5),
+      scores: scoresOf(9),
       comment: 'Updated after the final demo.',
       version,
     });
-    expect(updated.scores.every((s) => s.score === 5)).toBe(true);
+    expect(updated.scores.every((s) => s.score === 9)).toBe(true);
     expect(updated.version).toBe(version + 1);
 
     await expect(
