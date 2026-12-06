@@ -167,7 +167,9 @@ public class GradeService {
         boolean adjusted = latest.isPresent() && latest.get().getAction() == OverrideAction.SET;
 
         Double computed = summary.visibility() == ResultsVisibility.AVAILABLE ? summary.overallPercent() : null;
-        Double finalPercent = adjusted ? latest.get().getOverridePercent().doubleValue() : computed;
+        Double finalPercent = adjusted
+                ? Double.valueOf(latest.get().getOverridePercent().doubleValue())
+                : computed;
 
         return new StudentGradeResponse(
                 projectId,
